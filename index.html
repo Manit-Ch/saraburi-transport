@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>โปรแกรมช่วยเปิดระยะทางขนส่งวัสดุก่อสร้าง</title>
+    <!-- Tailwind CSS for rapid, professional styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            850: '#1e293b',
+                            900: '#0f172a',
+                            950: '#020617',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Sarabun for UI, JetBrains Mono for Coordinates -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for technical icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Favicon: Uses the online logo as well -->
+    <link rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Seal_Saraburi_%282564%29.png/200px-Seal_Saraburi_%282564%29.png">
+
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background-color: #020617; color: #e2e8f0; } /* Dark background */
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        
+        /* Smooth interactions */
+        .site-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-left: 4px solid #475569; /* Slate-600 default */
+        }
+        .site-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.5);
+            border-left-color: #f97316; /* Orange-500 hover */
+        }
+
+        /* Logo Styles */
+        .org-logo {
+            object-fit: contain; /* Changed to contain to show full seal */
+            aspect-ratio: 1/1;
+            background-color: transparent;
+        }
+
+        /* Shimmer Animation for Main Button */
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        .animate-shimmer {
+            animation: shimmer 2s infinite linear;
+        }
+
+        /* Custom scrollbar for dark mode */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569; 
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-orange-500 selection:text-white">
+
+    <!-- Navbar / Header -->
+    <nav class="bg-slate-900/80 backdrop-blur-md shadow-md border-b border-slate-800 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <div class="flex items-center gap-4">
+                    <!-- Logo Section: Uses Online URL for Preview Stability -->
+                    <div class="relative h-14 w-14 flex-shrink-0 transition-transform hover:scale-105 duration-300">
+                        <!-- Using Wikimedia URL for Saraburi Seal -->
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Seal_Saraburi_%282564%29.png/240px-Seal_Saraburi_%282564%29.png" 
+                             alt="Logo สำนักช่าง" 
+                             class="org-logo h-full w-full p-0.5"
+                             onerror="this.style.display='none'; document.getElementById('fallback-icon').style.display='flex';">
+                        
+                        <!-- Fallback Icon -->
+                        <div id="fallback-icon" class="hidden h-full w-full rounded-full border-2 border-orange-500 bg-slate-900 items-center justify-center">
+                            <i class="fa-solid fa-helmet-safety text-orange-500 text-xl"></i>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col justify-center">
+                        <!-- Modified Title: Kept previous size -->
+                        <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-100 leading-tight">โปรแกรมช่วยเปิดเส้นทางขนส่งวัสดุก่อสร้าง</h1>
+                        
+                        <!-- Agency Name: Increased size by ~25% (xs to base) -->
+                        <p class="text-base text-slate-400 font-medium mt-0.5">สำนักช่าง องค์การบริหารส่วนจังหวัดสระบุรี</p>
+                        
+                        <!-- Disclaimer -->
+                        <p class="text-xs text-amber-400 mt-1 font-medium">*ข้อมูลนี้ใช้เพื่อการประมาณการเบื้องต้นเท่านั้น กรุณาตรวจสอบความถูกต้องก่อนนำไปใช้งานจริง ทางผู้พัฒนาขอสงวนสิทธิ์ในความรับผิดชอบต่อความคลาดเคลื่อนใดๆ</p>
+                    </div>
+                </div>
+                
+                <!-- Date removed from Navbar as requested -->
+                <div class="hidden md:block text-right">
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Left Panel: Input & Controls -->
+            <div class="lg:col-span-4 space-y-6">
+                
+                <!-- Control Panel -->
+                <div class="bg-slate-900 rounded-2xl shadow-xl border border-slate-800 sticky top-28 z-40">
+                    <div class="p-6">
+                        <!-- Header -->
+                        <h2 class="text-base font-bold text-slate-100 mb-6 flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-blue-900/30 text-blue-400 flex items-center justify-center border border-blue-900/50 flex-shrink-0">
+                                <i class="fa-solid fa-map-location-dot"></i>
+                            </div>
+                            <span class="whitespace-nowrap tracking-tight">Target Destination Coordinates</span>
+                        </h2>
+                        
+                        <div class="space-y-5">
+                            <!-- Clean Single Line Input -->
+                            <div class="group relative flex items-center bg-slate-800/50 hover:bg-slate-800 rounded-xl border border-slate-700/50 hover:border-slate-600 focus-within:border-blue-500/50 focus-within:ring-1 focus-within:ring-blue-500/20 transition-all duration-200 p-1">
+                                <!-- Icon Only -->
+                                <div class="pl-3 pr-2 text-slate-500 group-hover:text-blue-400 transition-colors">
+                                    <i class="fa-solid fa-crosshairs"></i>
+                                </div>
+                                
+                                <!-- Input Section -->
+                                <input type="text" id="destination" 
+                                    class="w-full bg-transparent border-none focus:ring-0 text-slate-200 placeholder-slate-600 font-mono text-base py-3 px-1"
+                                    placeholder="14.830600, 101.139000">
+                                
+                                <!-- Paste Button (Inline) -->
+                                <button onclick="pasteFromClipboard()" class="mr-1 p-2 text-slate-500 hover:text-blue-400 hover:bg-slate-700 rounded-lg transition-colors" title="Paste from Clipboard">
+                                    <i class="fa-regular fa-paste"></i>
+                                </button>
+                            </div>
+
+                            <!-- HIGHLIGHTED BUTTON -->
+                            <button onclick="openAllMaps()" 
+                                class="relative w-full group overflow-hidden bg-gradient-to-r from-orange-700 to-red-700 hover:from-orange-600 hover:to-red-600 text-white font-extrabold text-xl py-5 px-6 rounded-2xl shadow-lg shadow-orange-900/40 transform transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-orange-900/60 active:scale-95 border border-white/10">
+                                
+                                <!-- Shimmer Effect Layer -->
+                                <div class="absolute inset-0 -translate-x-full group-hover:animate-shimmer bg-gradient-to-r from-transparent via-white/10 to-transparent z-10 pointer-events-none"></div>
+
+                                <div class="relative z-20 flex items-center justify-center gap-3">
+                                    <div class="bg-black/20 p-2 rounded-full backdrop-blur-sm animate-pulse border border-white/10">
+                                        <i class="fa-solid fa-paper-plane text-white text-lg"></i>
+                                    </div>
+                                    <span class="tracking-widest uppercase text-shadow-sm">Open 12 Routes</span>
+                                    <i class="fa-solid fa-chevron-right text-base opacity-70 group-hover:translate-x-2 transition-transform"></i>
+                                </div>
+                            </button>
+                        </div>
+
+                        <div class="mt-6 p-4 bg-amber-900/10 border border-amber-900/30 rounded-xl flex items-start gap-3">
+                            <i class="fa-solid fa-circle-info text-amber-500 mt-0.5 text-lg"></i>
+                            <div>
+                                <h4 class="text-sm font-bold text-amber-500">Browser Requirement</h4>
+                                <p class="text-xs text-amber-400/70 mt-1 leading-relaxed">Please ensure <strong>Pop-ups are allowed</strong> for this site to open all 12 maps simultaneously.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Route Config Summary -->
+                <div class="bg-slate-900 rounded-2xl shadow-lg p-6 hidden lg:block border border-slate-800">
+                    <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4 border-b border-slate-800 pb-2">Configuration</h3>
+                    <div class="space-y-4 text-sm">
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400 flex items-center gap-2"><i class="fa-solid fa-truck-pickup text-slate-600"></i> Travel Mode</span>
+                            <span class="font-mono text-orange-400 bg-orange-900/20 px-2 py-0.5 rounded border border-orange-900/30">Driving</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400 flex items-center gap-2"><i class="fa-solid fa-road text-slate-600"></i> Toll Roads</span>
+                            <span class="font-mono text-emerald-400 bg-emerald-900/20 px-2 py-0.5 rounded border border-emerald-900/30">Allowed</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400 flex items-center gap-2"><i class="fa-solid fa-location-dot text-slate-600"></i> Origins</span>
+                            <span class="font-mono text-slate-200">12 Points</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Source List -->
+            <div class="lg:col-span-8">
+                
+                <!-- Fuel Price Banner -->
+                <div class="bg-gradient-to-r from-slate-900 to-slate-800 border border-slate-700 p-3 mb-6 rounded-xl shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4 relative overflow-hidden group">
+                    <div class="absolute right-0 top-0 w-24 h-24 bg-indigo-500/10 rounded-full -mr-12 -mt-12 blur-xl transition-all group-hover:bg-indigo-500/20"></div>
+                    
+                    <div class="flex items-center gap-3 relative z-10">
+                         <div class="bg-slate-800 text-indigo-400 p-2.5 rounded-xl shadow-sm border border-slate-700">
+                             <i class="fa-solid fa-gas-pump text-lg"></i>
+                         </div>
+                         <div>
+                             <!-- Date moved here -->
+                             <h3 class="font-bold text-slate-400 text-xs uppercase tracking-wider flex items-center gap-2">
+                                 ราคาน้ำมันวันนี้ <span class="text-indigo-400 font-medium">(สระบุรี)</span>
+                                 <span id="currentDate" class="text-slate-500 font-normal normal-case"></span>
+                             </h3>
+                             <div class="flex items-baseline gap-1.5 mt-0.5">
+                                <span class="text-indigo-300 text-2xl font-mono font-bold tracking-tight">31.11</span>
+                                <span class="text-slate-500 font-medium text-xs">บาท/ลิตร</span>
+                             </div>
+                         </div>
+                    </div>
+                    
+                    <div class="flex flex-col items-end gap-1.5 relative z-10">
+                        <div class="text-left sm:text-right bg-slate-950/50 backdrop-blur px-3 py-1.5 rounded-lg border border-slate-700 shadow-sm">
+                            <p class="text-[10px] text-slate-400 font-mono flex items-center justify-end gap-1"><i class="fa-solid fa-calculator text-indigo-500"></i> Base: 30.94 + 0.17</p>
+                            <p class="text-[9px] text-slate-500 mt-0">อ้างอิงราคาดีเซล PTT ล่าสุด</p>
+                        </div>
+                        
+                        <a href="https://www.pttor.com/th/oil_price" target="_blank" class="group/link flex items-center gap-1.5 text-[10px] font-bold text-indigo-300 hover:text-indigo-200 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-full border border-slate-600 hover:border-slate-500 shadow-sm transition-all transform hover:scale-105">
+                            <span>ตรวจสอบราคาทางการ</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[9px] group-hover/link:translate-x-0.5 transition-transform"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between mb-4 px-1">
+                    <div class="flex items-center gap-3">
+                         <div class="bg-slate-900 p-2 rounded-lg shadow-sm border border-slate-700 text-slate-400">
+                             <i class="fa-solid fa-layer-group"></i>
+                         </div>
+                         <h2 class="text-xl font-bold text-slate-200">Source Locations</h2>
+                    </div>
+                    <span class="bg-green-900/20 text-green-400 text-xs font-bold px-3 py-1.5 rounded-full border border-green-900/30 flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span> Active
+                    </span>
+                </div>
+
+                <!-- Locations Grid Container -->
+                <div id="locationGridContainer" class="space-y-6 pb-12">
+                    <!-- Groups will be injected here by JS -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="mt-8 py-8 bg-slate-900 text-center text-slate-500 text-sm border-t border-slate-800">
+        <p class="mb-2 font-medium text-slate-400">&copy; 2025 Bureau of Public Works. Saraburi Provincial Administrative Organization.</p>
+        
+        <!-- Credit: Prominent Amber Color -->
+        <p class="text-amber-500 font-bold text-base mt-2">พัฒนาโดย นายมานิตย์ ชูศรีจันทร์ วิศวกรโยธาชำนาญการ</p>
+    </footer>
+
+<script>
+    // Data Source
+    const locations = [
+        { id: 1, name: "บริษัท อรุณธรณี จำกัด", type: "Material Source", lat: 14.7155152, lng: 100.9015676 },
+        { id: 2, name: "บ่อดินทอง บ่อลูกรัง", type: "Material Source", lat: 14.6858546, lng: 100.9228811 },
+        { id: 3, name: "บ่อลูกรังนนท์ศิลา", type: "Material Source", lat: 14.703279, lng: 100.952239 },
+        { id: 4, name: "บริษัท ส.ศิลาทอง สระบุรี จำกัด", type: "Material Source", lat: 14.7076473, lng: 100.8688639 },
+        { id: 5, name: "Saraburi Hall (ศาลากลาง)", type: "Government", lat: 14.5363519, lng: 100.9339204 },
+        { id: 6, name: "Democracy Monument (อนุสาวรีย์ประชาธิปไตย)", type: "Landmark", lat: 13.7566941, lng: 100.5019322 },
+        { id: 7, name: "ศาลากลางจังหวัดอ่างทอง", type: "Government", lat: 14.5892867, lng: 100.4547736 },
+        { id: 8, name: "Tipco Asphalt (Nakhon Ratchasima)", type: "Asphalt Plant", lat: 14.8975958, lng: 101.906613 },
+        { id: 9, name: "Raycol Asphalt Co., Ltd.", type: "Asphalt Plant", lat: 12.8636266, lng: 101.0846055 },
+        { id: 10, name: "Thai Bitumen Co., Ltd. (Surat Thani)", type: "Asphalt Plant", lat: 9.1634476, lng: 99.3862852 },
+        { id: 11, name: "บริษัท ซีโก้ แอสฟัลท์ จำกัด", type: "Asphalt Plant", lat: 14.0881209, lng: 99.8387843 },
+        { id: 12, name: "บริษัท โซล่าแอสฟัลท์ จำกัด (สนง.ใหญ่)", type: "Asphalt Plant", lat: 13.8465716, lng: 99.8880455 }
+    ];
+
+    // Groups Configuration - Dark Mode Adjusted Colors
+    const locationGroups = [
+        { title: "แหล่งวัสดุลูกรัง", ids: [1, 2, 3], icon: "fa-cubes", color: "text-amber-400", bg: "bg-amber-900/10", border: "border-amber-900/20" },
+        { title: "แหล่งวัสดุหิน", ids: [4], icon: "fa-mountain", color: "text-slate-300", bg: "bg-slate-800/50", border: "border-slate-700" },
+        { title: "จุดอ้างอิงอื่นๆ", ids: [5, 6], icon: "fa-map-pin", color: "text-blue-400", bg: "bg-blue-900/10", border: "border-blue-900/20" },
+        { title: "แหล่งวัสดุทราย", ids: [7], icon: "fa-water", color: "text-cyan-400", bg: "bg-cyan-900/10", border: "border-cyan-900/20" },
+        { title: "แหล่งวัสดุแอสฟัลต์", ids: [8, 9, 10, 11, 12], icon: "fa-road", color: "text-orange-400", bg: "bg-orange-900/10", border: "border-orange-900/20" }
+    ];
+
+    // Initialization
+    window.onload = function() {
+        renderGroups();
+        const dateOptions = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+        document.getElementById('currentDate').innerText = new Date().toLocaleDateString('th-TH', dateOptions);
+    }
+
+    // Render Logic with Groups
+    function renderGroups() {
+        const container = document.getElementById('locationGridContainer');
+        let fullHtml = '';
+
+        locationGroups.forEach(group => {
+            // Filter locations for this group
+            const groupLocs = locations.filter(loc => group.ids.includes(loc.id));
+            if (groupLocs.length === 0) return;
+
+            // Generate Group Header
+            let groupHtml = `
+                <div class="rounded-2xl overflow-hidden border ${group.border} shadow-lg bg-slate-900 hover:border-slate-600 transition-colors duration-300">
+                    <div class="px-5 py-3 border-b border-slate-800 ${group.bg} flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center shadow-sm border border-slate-700">
+                            <i class="fa-solid ${group.icon} ${group.color}"></i>
+                        </div>
+                        <h3 class="font-bold ${group.color} text-base tracking-wide">${group.title}</h3>
+                    </div>
+                    <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+            `;
+
+            // Generate Cards
+            groupLocs.forEach(loc => {
+                let iconClass = 'fa-location-dot';
+                
+                // Keep icon logic for fallback or specifics inside card
+                if(loc.type.includes('Asphalt')) { iconClass = 'fa-fire-burner'; }
+                else if(loc.type.includes('Government')) { iconClass = 'fa-landmark'; }
+                else if(loc.type.includes('Material')) { iconClass = 'fa-cubes'; }
+                else if(loc.type.includes('Landmark')) { iconClass = 'fa-monument'; }
+
+                groupHtml += `
+                    <div class="site-card bg-slate-800 p-4 rounded-xl border border-slate-700 flex items-start justify-between group hover:border-orange-500 hover:bg-slate-700/50 transition-all relative">
+                        <div class="flex-1 min-w-0 pr-4">
+                            <div class="flex items-center gap-2 mb-1.5">
+                                <span class="text-[10px] font-bold text-slate-500 font-mono bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">#${String(loc.id).padStart(2, '0')}</span>
+                            </div>
+                            <h4 class="font-bold text-slate-300 text-sm leading-snug group-hover:text-orange-400 transition-colors truncate">${loc.name}</h4>
+                            
+                            <!-- Clickable Coordinate Link -->
+                            <a href="https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}" target="_blank" 
+                               class="mt-2.5 flex items-center gap-1.5 text-slate-400 hover:text-blue-300 text-[11px] font-mono bg-slate-900 border border-slate-800 hover:border-blue-500/50 w-fit px-2 py-1.5 rounded-md shadow-sm transition-all group/coord z-10 relative hover:bg-slate-800">
+                                <i class="fa-solid fa-map-pin text-[10px] text-slate-500 group-hover/coord:text-blue-400 transition-colors"></i>
+                                <span>${loc.lat.toFixed(6)}, ${loc.lng.toFixed(6)}</span>
+                                <i class="fa-solid fa-arrow-up-right-from-square text-[9px] opacity-0 -ml-1 group-hover/coord:opacity-100 group-hover/coord:ml-1 transition-all duration-200"></i>
+                            </a>
+
+                        </div>
+                        <div class="flex-shrink-0 text-slate-600 group-hover:text-orange-500 transition-colors pt-1">
+                            <i class="fa-solid ${iconClass} text-2xl"></i>
+                        </div>
+                    </div>
+                `;
+            });
+
+            groupHtml += `
+                    </div>
+                </div>
+            `;
+            fullHtml += groupHtml;
+        });
+
+        container.innerHTML = fullHtml;
+    }
+
+    // Helper: Paste
+    async function pasteFromClipboard() {
+        try {
+            const text = await navigator.clipboard.readText();
+            document.getElementById('destination').value = text;
+        } catch (err) {
+            alert('Clipboard permission denied. Please paste manually.');
+        }
+    }
+
+    // Main Logic
+    function openAllMaps() {
+        const destInput = document.getElementById('destination').value.trim();
+        
+        // Validation
+        if (!destInput || destInput.indexOf(',') === -1) {
+            alert("⚠️ Invalid Coordinates Format\nกรุณากรอกพิกัดให้ถูกต้อง (เช่น 14.8306, 101.1390)");
+            return;
+        }
+
+        const confirmAction = confirm(`[ENGINEER CONFIRMATION]\n\nเปิดแผนที่เส้นทางจากต้นทางทั้ง 12 จุด\nไปยังปลายทาง: ${destInput}\n\nยืนยันหรือไม่?`);
+        
+        if (confirmAction) {
+            const cleanDest = destInput.replace(/\s/g, '');
+            let count = 0;
+            
+            locations.forEach((org) => {
+                const url = `https://www.google.com/maps/dir/?api=1&origin=${org.lat},${org.lng}&destination=${cleanDest}&travelmode=driving`;
+                setTimeout(() => {
+                    window.open(url, '_blank');
+                }, count * 150); 
+                count++;
+            });
+        }
+    }
+</script>
+
+</body>
+</html>
