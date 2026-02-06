@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>โปรแกรมช่วยเปิดระยะทางขนส่งวัสดุก่อสร้าง</title>
-    <!-- Tailwind CSS for rapid, professional styling -->
+    <title>โปรแกรมช่วยเปิดระยะทางขนส่งวัสดุก่อสร้าง Pro</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -12,47 +12,49 @@
             theme: {
                 extend: {
                     colors: {
-                        slate: {
-                            850: '#1e293b',
-                            900: '#0f172a',
-                            950: '#020617',
-                        }
+                        slate: { 850: '#1e293b', 900: '#0f172a', 950: '#020617' }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.2s ease-out',
+                        'slide-up': 'slideUp 0.3s ease-out'
+                    },
+                    keyframes: {
+                        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+                        slideUp: { '0%': { transform: 'translateY(10px)', opacity: '0' }, '100%': { transform: 'translateY(0)', opacity: '1' } }
                     }
                 }
             }
         }
     </script>
-    <!-- Google Fonts: Sarabun for UI, JetBrains Mono for Coordinates -->
+    <!-- Fonts & Icons -->
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- FontAwesome for technical icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- Favicon: Uses the online logo as well -->
-    <link rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Seal_Saraburi_%282564%29.png/200px-Seal_Saraburi_%282564%29.png">
+    <!-- Favicon: Changed to Gear Icon for Consistency -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><path fill='%23f97316' d='M495.9 166.6c3.2 8.7 .5 18.4-6.4 24.6l-43.3 39.4c1.1 8.3 1.7 16.8 1.7 25.4s-.6 17.1-1.7 25.4l43.3 39.4c6.9 6.2 9.6 15.9 6.4 24.6c-4.4 11.9-9.7 23.3-15.8 34.3l-4.7 8.1c-6.6 11-14 21.4-22.1 31.2c-5.9 7.2-15.7 9.6-24.5 6.8l-55.7-17.7c-13.4 10.3-28.2 18.9-44 25.4l-12.5 57.1c-2 9.1-9 16.3-18.2 17.8c-13.8 2.3-28 3.5-42.5 3.5s-28.7-1.2-42.5-3.5c-9.2-1.5-16.2-8.7-18.2-17.8l-12.5-57.1c-15.8-6.5-30.6-15.1-44-25.4L83.1 425.9c-8.8 2.8-18.6 .3-24.5-6.8c-8.1-9.8-15.5-20.2-22.1-31.2l-4.7-8.1c-6.1-11-11.4-22.4-15.8-34.3c-3.2-8.7-.5-18.4 6.4-24.6l43.3-39.4C64.6 273.1 64 264.6 64 256s.6-17.1 1.7-25.4L22.4 191.2c-6.9-6.2-9.6-15.9-6.4-24.6c4.4-11.9 9.7-23.3 15.8-34.3l4.7-8.1c6.6-11 14-21.4 22.1-31.2c5.9-7.2 15.7-9.6 24.5-6.8l55.7 17.7c13.4-10.3 28.2-18.9 44-25.4l12.5-57.1c2-9.1 9-16.3 18.2-17.8C227.3 1.2 241.5 0 256 0s28.7 1.2 42.5 3.5c9.2 1.5 16.2 8.7 18.2 17.8l12.5 57.1c15.8 6.5 30.6 15.1 44 25.4l55.7-17.7c8.8-2.8 18.6-.3 24.5 6.8c8.1 9.8 15.5 20.2 22.1 31.2l4.7 8.1c6.1 11 11.4 22.4 15.8 34.3zM256 336a80 80 0 1 0 0-160 80 80 0 1 0 0 160z'/></svg>">
 
     <style>
-        body { font-family: 'Sarabun', sans-serif; background-color: #020617; color: #e2e8f0; } /* Dark background */
+        body { font-family: 'Sarabun', sans-serif; background-color: #020617; color: #e2e8f0; }
         .font-mono { font-family: 'JetBrains Mono', monospace; }
         
-        /* Smooth interactions */
+        /* Modern Card Interaction */
         .site-card {
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            border-left: 4px solid #475569; /* Slate-600 default */
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border-left: 4px solid #334155;
         }
         .site-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.5);
-            border-left-color: #f97316; /* Orange-500 hover */
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.5);
+            border-left-color: #f97316;
+            background-color: #1e293b;
         }
 
-        /* Logo Styles */
-        .org-logo {
-            object-fit: contain; /* Changed to contain to show full seal */
-            aspect-ratio: 1/1;
-            background-color: transparent;
+        /* Modal Styles */
+        .modal-backdrop {
+            background-color: rgba(2, 6, 23, 0.85);
+            backdrop-filter: blur(4px);
         }
 
-        /* Shimmer Animation for Main Button */
         @keyframes shimmer {
             0% { transform: translateX(-100%); }
             100% { transform: translateX(100%); }
@@ -61,229 +63,165 @@
             animation: shimmer 2s infinite linear;
         }
 
-        /* Custom scrollbar for dark mode */
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #0f172a; 
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #334155; 
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #475569; 
-        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
     </style>
 </head>
 <body class="antialiased selection:bg-orange-500 selection:text-white">
 
-    <!-- Navbar / Header -->
-    <nav class="bg-slate-900/80 backdrop-blur-md shadow-md border-b border-slate-800 sticky top-0 z-50">
+    <!-- Navbar -->
+    <nav class="bg-slate-900/90 backdrop-blur-md shadow-md border-b border-slate-800 sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-20">
                 <div class="flex items-center gap-4">
-                    <!-- Logo Section: Uses Online URL for Preview Stability -->
+                    <!-- Engineering Logo Section -->
                     <div class="relative h-14 w-14 flex-shrink-0 transition-transform hover:scale-105 duration-300">
-                        <!-- Using Wikimedia URL for Saraburi Seal -->
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Seal_Saraburi_%282564%29.png/240px-Seal_Saraburi_%282564%29.png" 
-                             alt="Logo สำนักช่าง" 
-                             class="org-logo h-full w-full p-0.5"
-                             onerror="this.style.display='none'; document.getElementById('fallback-icon').style.display='flex';">
-                        
-                        <!-- Fallback Icon -->
-                        <div id="fallback-icon" class="hidden h-full w-full rounded-full border-2 border-orange-500 bg-slate-900 items-center justify-center">
-                            <i class="fa-solid fa-helmet-safety text-orange-500 text-xl"></i>
+                        <div class="h-full w-full rounded-full bg-gradient-to-br from-slate-800 to-slate-950 border border-slate-700 flex items-center justify-center shadow-lg relative overflow-hidden group hover:border-orange-500/50 transition-colors">
+                            <!-- Decorative bg glow -->
+                            <div class="absolute inset-0 bg-orange-500/5 rounded-full blur-xl"></div>
+                            <!-- Main Gear Icon -->
+                            <i class="fa-solid fa-gears text-3xl text-orange-500 drop-shadow-md relative z-10"></i>
+                            <!-- Subtle rotating gear in background -->
+                            <i class="fa-solid fa-gear text-5xl text-slate-800 absolute -bottom-2 -right-2 opacity-30 -z-0"></i>
                         </div>
                     </div>
 
                     <div class="flex flex-col justify-center">
-                        <!-- Modified Title: Kept previous size -->
                         <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-100 leading-tight">โปรแกรมช่วยเปิดเส้นทางขนส่งวัสดุก่อสร้าง</h1>
-                        
-                        <!-- Agency Name: Increased size by ~25% (xs to base) -->
                         <p class="text-base text-slate-400 font-medium mt-0.5">สำนักช่าง องค์การบริหารส่วนจังหวัดสระบุรี</p>
-                        
-                        <!-- Disclaimer -->
-                        <p class="text-xs text-amber-400 mt-1 font-medium">*ข้อมูลนี้ใช้เพื่อการประมาณการเบื้องต้นเท่านั้น กรุณาตรวจสอบความถูกต้องก่อนนำไปใช้งานจริง ทางผู้พัฒนาขอสงวนสิทธิ์ในความรับผิดชอบต่อความคลาดเคลื่อนใดๆ</p>
                     </div>
-                </div>
-                
-                <!-- Date removed from Navbar as requested -->
-                <div class="hidden md:block text-right">
                 </div>
             </div>
         </div>
     </nav>
 
     <!-- Main Content -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative">
         
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
             
-            <!-- Left Panel: Input & Controls -->
+            <!-- Left Panel: Controls -->
             <div class="lg:col-span-4 space-y-6">
-                
-                <!-- Control Panel -->
                 <div class="bg-slate-900 rounded-2xl shadow-xl border border-slate-800 sticky top-28 z-40">
                     <div class="p-6">
-                        <!-- Header -->
-                        <h2 class="text-base font-bold text-slate-100 mb-6 flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-lg bg-blue-900/30 text-blue-400 flex items-center justify-center border border-blue-900/50 flex-shrink-0">
-                                <i class="fa-solid fa-map-location-dot"></i>
-                            </div>
-                            <span class="whitespace-nowrap tracking-tight">Target Destination Coordinates</span>
-                        </h2>
+                        <div class="flex items-center justify-between mb-6">
+                            <h2 class="text-base font-bold text-slate-100 flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-blue-900/30 text-blue-400 flex items-center justify-center border border-blue-900/50">
+                                    <i class="fa-solid fa-map-location-dot"></i>
+                                </div>
+                                <span>พิกัดปลายทาง (Target)</span>
+                            </h2>
+                            <span class="text-[10px] text-slate-500 bg-slate-800 px-2 py-1 rounded border border-slate-700">Smart Input Active</span>
+                        </div>
                         
                         <div class="space-y-5">
-                            <!-- Clean Single Line Input -->
-                            <div class="group relative flex items-center bg-slate-800/50 hover:bg-slate-800 rounded-xl border border-slate-700/50 hover:border-slate-600 focus-within:border-blue-500/50 focus-within:ring-1 focus-within:ring-blue-500/20 transition-all duration-200 p-1">
-                                <!-- Icon Only -->
+                            <!-- Smart Input -->
+                            <div class="group relative flex items-center bg-slate-800/50 hover:bg-slate-800 rounded-xl border border-slate-700/50 hover:border-blue-500/50 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500/20 transition-all duration-200 p-1">
                                 <div class="pl-3 pr-2 text-slate-500 group-hover:text-blue-400 transition-colors">
                                     <i class="fa-solid fa-crosshairs"></i>
                                 </div>
-                                
-                                <!-- Input Section -->
                                 <input type="text" id="destination" 
+                                    oninput="validateInputRealtime(this)"
                                     class="w-full bg-transparent border-none focus:ring-0 text-slate-200 placeholder-slate-600 font-mono text-base py-3 px-1"
-                                    placeholder="14.830600, 101.139000">
-                                
-                                <!-- Paste Button (Inline) -->
-                                <button onclick="pasteFromClipboard()" class="mr-1 p-2 text-slate-500 hover:text-blue-400 hover:bg-slate-700 rounded-lg transition-colors" title="Paste from Clipboard">
+                                    placeholder="วางพิกัดที่นี่ (เช่น 14.83, 101.13)">
+                                <button onclick="pasteFromClipboard()" class="mr-1 p-2 text-slate-500 hover:text-blue-400 hover:bg-slate-700 rounded-lg transition-colors" title="Paste">
                                     <i class="fa-regular fa-paste"></i>
                                 </button>
                             </div>
+                            <!-- Validation Status Message -->
+                            <div id="inputStatus" class="h-4 text-[11px] font-mono text-right transition-colors duration-300 text-slate-600">
+                                รอรับข้อมูลพิกัด...
+                            </div>
 
-                            <!-- HIGHLIGHTED BUTTON -->
-                            <button onclick="openAllMaps()" 
-                                class="relative w-full group overflow-hidden bg-gradient-to-r from-orange-700 to-red-700 hover:from-orange-600 hover:to-red-600 text-white font-extrabold text-xl py-5 px-6 rounded-2xl shadow-lg shadow-orange-900/40 transform transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-orange-900/60 active:scale-95 border border-white/10">
-                                
-                                <!-- Shimmer Effect Layer -->
+                            <!-- Main Action Button -->
+                            <button onclick="initiateRouteOpening()" 
+                                class="relative w-full group overflow-hidden bg-gradient-to-r from-orange-700 to-red-700 hover:from-orange-600 hover:to-red-600 text-white font-extrabold text-xl py-5 px-6 rounded-2xl shadow-lg shadow-orange-900/40 transform transition-all duration-300 hover:-translate-y-1 hover:shadow-xl active:scale-95 border border-white/10">
                                 <div class="absolute inset-0 -translate-x-full group-hover:animate-shimmer bg-gradient-to-r from-transparent via-white/10 to-transparent z-10 pointer-events-none"></div>
-
                                 <div class="relative z-20 flex items-center justify-center gap-3">
-                                    <div class="bg-black/20 p-2 rounded-full backdrop-blur-sm animate-pulse border border-white/10">
-                                        <i class="fa-solid fa-paper-plane text-white text-lg"></i>
-                                    </div>
-                                    <span class="tracking-widest uppercase text-shadow-sm">Open 12 Routes</span>
-                                    <i class="fa-solid fa-chevron-right text-base opacity-70 group-hover:translate-x-2 transition-transform"></i>
+                                    <span class="tracking-widest uppercase">คำนวณเส้นทาง 12 จุด</span>
+                                    <i class="fa-solid fa-chevron-right text-sm opacity-70 group-hover:translate-x-1 transition-transform"></i>
                                 </div>
                             </button>
-                        </div>
-
-                        <div class="mt-6 p-4 bg-amber-900/10 border border-amber-900/30 rounded-xl flex items-start gap-3">
-                            <i class="fa-solid fa-circle-info text-amber-500 mt-0.5 text-lg"></i>
-                            <div>
-                                <h4 class="text-sm font-bold text-amber-500">Browser Requirement</h4>
-                                <p class="text-xs text-amber-400/70 mt-1 leading-relaxed">Please ensure <strong>Pop-ups are allowed</strong> for this site to open all 12 maps simultaneously.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Route Config Summary -->
-                <div class="bg-slate-900 rounded-2xl shadow-lg p-6 hidden lg:block border border-slate-800">
-                    <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4 border-b border-slate-800 pb-2">Configuration</h3>
-                    <div class="space-y-4 text-sm">
-                        <div class="flex justify-between items-center">
-                            <span class="text-slate-400 flex items-center gap-2"><i class="fa-solid fa-truck-pickup text-slate-600"></i> Travel Mode</span>
-                            <span class="font-mono text-orange-400 bg-orange-900/20 px-2 py-0.5 rounded border border-orange-900/30">Driving</span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-slate-400 flex items-center gap-2"><i class="fa-solid fa-road text-slate-600"></i> Toll Roads</span>
-                            <span class="font-mono text-emerald-400 bg-emerald-900/20 px-2 py-0.5 rounded border border-emerald-900/30">Allowed</span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-slate-400 flex items-center gap-2"><i class="fa-solid fa-location-dot text-slate-600"></i> Origins</span>
-                            <span class="font-mono text-slate-200">12 Points</span>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Right Panel: Source List -->
+            <!-- Right Panel: Grid -->
             <div class="lg:col-span-8">
-                
-                <!-- Fuel Price Banner -->
-                <div class="bg-gradient-to-r from-slate-900 to-slate-800 border border-slate-700 p-3 mb-6 rounded-xl shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4 relative overflow-hidden group">
-                    <div class="absolute right-0 top-0 w-24 h-24 bg-indigo-500/10 rounded-full -mr-12 -mt-12 blur-xl transition-all group-hover:bg-indigo-500/20"></div>
-                    
-                    <div class="flex items-center gap-3 relative z-10">
-                         <div class="bg-slate-800 text-indigo-400 p-2.5 rounded-xl shadow-sm border border-slate-700">
-                             <i class="fa-solid fa-gas-pump text-lg"></i>
-                         </div>
-                         <div>
-                             <!-- Date moved here -->
-                             <h3 class="font-bold text-slate-400 text-xs uppercase tracking-wider flex items-center gap-2">
-                                 ราคาน้ำมันวันนี้ <span class="text-indigo-400 font-medium">(สระบุรี)</span>
-                                 <span id="currentDate" class="text-slate-500 font-normal normal-case"></span>
-                             </h3>
-                             <div class="flex items-baseline gap-1.5 mt-0.5">
-                                <span class="text-indigo-300 text-2xl font-mono font-bold tracking-tight">31.11</span>
-                                <span class="text-slate-500 font-medium text-xs">บาท/ลิตร</span>
-                             </div>
-                         </div>
-                    </div>
-                    
-                    <div class="flex flex-col items-end gap-1.5 relative z-10">
-                        <div class="text-left sm:text-right bg-slate-950/50 backdrop-blur px-3 py-1.5 rounded-lg border border-slate-700 shadow-sm">
-                            <p class="text-[10px] text-slate-400 font-mono flex items-center justify-end gap-1"><i class="fa-solid fa-calculator text-indigo-500"></i> Base: 30.94 + 0.17</p>
-                            <p class="text-[9px] text-slate-500 mt-0">อ้างอิงราคาดีเซล PTT ล่าสุด</p>
-                        </div>
-                        
-                        <a href="https://www.pttor.com/th/oil_price" target="_blank" class="group/link flex items-center gap-1.5 text-[10px] font-bold text-indigo-300 hover:text-indigo-200 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-full border border-slate-600 hover:border-slate-500 shadow-sm transition-all transform hover:scale-105">
-                            <span>ตรวจสอบราคาทางการ</span>
-                            <i class="fa-solid fa-arrow-up-right-from-square text-[9px] group-hover/link:translate-x-0.5 transition-transform"></i>
-                        </a>
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-between mb-4 px-1">
-                    <div class="flex items-center gap-3">
-                         <div class="bg-slate-900 p-2 rounded-lg shadow-sm border border-slate-700 text-slate-400">
-                             <i class="fa-solid fa-layer-group"></i>
-                         </div>
-                         <h2 class="text-xl font-bold text-slate-200">Source Locations</h2>
-                    </div>
-                    <span class="bg-green-900/20 text-green-400 text-xs font-bold px-3 py-1.5 rounded-full border border-green-900/30 flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span> Active
-                    </span>
-                </div>
-
-                <!-- Locations Grid Container -->
-                <div id="locationGridContainer" class="space-y-6 pb-12">
-                    <!-- Groups will be injected here by JS -->
-                </div>
+                <div id="locationGridContainer" class="space-y-6 pb-12"></div>
             </div>
         </div>
     </main>
 
-    <footer class="mt-8 py-8 bg-slate-900 text-center text-slate-500 text-sm border-t border-slate-800">
-        <p class="mb-2 font-medium text-slate-400">&copy; 2025 Bureau of Public Works. Saraburi Provincial Administrative Organization.</p>
+    <!-- ================= MODALS SYSTEM ================= -->
+    
+    <!-- 1. Universal Modal Container -->
+    <div id="modalOverlay" class="fixed inset-0 z-[100] hidden modal-backdrop flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
         
-        <!-- Credit: Prominent Amber Color -->
-        <p class="text-amber-500 font-bold text-base mt-2">พัฒนาโดย นายมานิตย์ ชูศรีจันทร์ วิศวกรโยธาชำนาญการ</p>
-    </footer>
+        <!-- Content Wrapper -->
+        <div id="modalContent" class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-lg transform scale-95 transition-transform duration-300 overflow-hidden flex flex-col max-h-[90vh]">
+            
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center bg-slate-950/50">
+                <h3 id="modalTitle" class="text-lg font-bold text-slate-200 flex items-center gap-2">
+                    <!-- Icon injected here -->
+                    <span>Title</span>
+                </h3>
+                <button onclick="closeModal()" class="text-slate-500 hover:text-white transition-colors">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body (Scrollable) -->
+            <div id="modalBody" class="p-6 overflow-y-auto custom-scrollbar">
+                <!-- Dynamic Content -->
+            </div>
+
+            <!-- Modal Footer -->
+            <div id="modalFooter" class="px-6 py-4 border-t border-slate-800 bg-slate-950/30 flex justify-end gap-3">
+                <!-- Buttons injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Hidden Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 z-[110] transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-800 border-l-4 border-emerald-500 text-white px-6 py-4 rounded shadow-2xl flex items-center gap-4">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-xl"></i>
+        <div>
+            <h4 class="font-bold text-sm">Success</h4>
+            <p id="toastMessage" class="text-xs text-slate-300">Operation completed.</p>
+        </div>
+    </div>
 
 <script>
-    // Data Source
+    // =========================================================================
+    //  ส่วนข้อมูลแหล่งวัสดุ (EDIT LOCATIONS HERE)
+    //  ท่านสามารถแก้ไขพิกัด (lat, lng) หรือชื่อบริษัทได้ที่นี่
+    // =========================================================================
     const locations = [
-        { id: 1, name: "บริษัท อรุณธรณี จำกัด", type: "Material Source", lat: 14.7155152, lng: 100.9015676 },
-        { id: 2, name: "บ่อดินทอง บ่อลูกรัง", type: "Material Source", lat: 14.6858546, lng: 100.9228811 },
-        { id: 3, name: "บ่อลูกรังนนท์ศิลา", type: "Material Source", lat: 14.703279, lng: 100.952239 },
-        { id: 4, name: "บริษัท ส.ศิลาทอง สระบุรี จำกัด", type: "Material Source", lat: 14.7076473, lng: 100.8688639 },
-        { id: 5, name: "Saraburi Hall (ศาลากลาง)", type: "Government", lat: 14.5363519, lng: 100.9339204 },
-        { id: 6, name: "Democracy Monument (อนุสาวรีย์ประชาธิปไตย)", type: "Landmark", lat: 13.7566941, lng: 100.5019322 },
+        { id: 1, name: "บริษัท อรุณธรณี จำกัด", type: "Material Source", lat: 14.758339, lng: 100.903549 },
+        { id: 2, name: "บ่อดินทอง บ่อลูกรัง", type: "Material Source", lat: 14.685938, lng: 100.922860 },
+        { id: 3, name: "บ่อลูกรังนนท์ศิลา", type: "Material Source", lat: 14.703466, lng: 100.952218 },
+        { id: 4, name: "บริษัท ส.ศิลาทอง สระบุรี จำกัด", type: "Material Source", lat: 14.708394, lng: 100.868885 },
+        { id: 5, name: "ศาลากลางจังหวัดสระบุรี", type: "Government", lat: 14.5363519, lng: 100.9339204 },
+        { id: 6, name: "อนุสาวรีย์ประชาธิปไตย (อ้างอิง)", type: "Landmark", lat: 13.7566941, lng: 100.5019322 },
         { id: 7, name: "ศาลากลางจังหวัดอ่างทอง", type: "Government", lat: 14.5892867, lng: 100.4547736 },
-        { id: 8, name: "Tipco Asphalt (Nakhon Ratchasima)", type: "Asphalt Plant", lat: 14.8975958, lng: 101.906613 },
+        { id: 8, name: "Tipco Asphalt (นครราชสีมา)", type: "Asphalt Plant", lat: 14.8975958, lng: 101.906613 },
         { id: 9, name: "Raycol Asphalt Co., Ltd.", type: "Asphalt Plant", lat: 12.8636266, lng: 101.0846055 },
-        { id: 10, name: "Thai Bitumen Co., Ltd. (Surat Thani)", type: "Asphalt Plant", lat: 9.1634476, lng: 99.3862852 },
+        { id: 10, name: "Thai Bitumen Co., Ltd. (สุราษฎร์ธานี)", type: "Asphalt Plant", lat: 9.1634476, lng: 99.3862852 },
         { id: 11, name: "บริษัท ซีโก้ แอสฟัลท์ จำกัด", type: "Asphalt Plant", lat: 14.0881209, lng: 99.8387843 },
         { id: 12, name: "บริษัท โซล่าแอสฟัลท์ จำกัด (สนง.ใหญ่)", type: "Asphalt Plant", lat: 13.8465716, lng: 99.8880455 }
     ];
 
-    // Groups Configuration - Dark Mode Adjusted Colors
+    // --- Configuration ---
+    const CONFIG = {
+        appTitle: "Opening Routes",
+        version: "2.1 Pro"
+    };
+
     const locationGroups = [
         { title: "แหล่งวัสดุลูกรัง", ids: [1, 2, 3], icon: "fa-cubes", color: "text-amber-400", bg: "bg-amber-900/10", border: "border-amber-900/20" },
         { title: "แหล่งวัสดุหิน", ids: [4], icon: "fa-mountain", color: "text-slate-300", bg: "bg-slate-800/50", border: "border-slate-700" },
@@ -292,114 +230,230 @@
         { title: "แหล่งวัสดุแอสฟัลต์", ids: [8, 9, 10, 11, 12], icon: "fa-road", color: "text-orange-400", bg: "bg-orange-900/10", border: "border-orange-900/20" }
     ];
 
-    // Initialization
+    // --- Initialization ---
     window.onload = function() {
         renderGroups();
-        const dateOptions = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
-        document.getElementById('currentDate').innerText = new Date().toLocaleDateString('th-TH', dateOptions);
     }
 
-    // Render Logic with Groups
+    // --- Core Functions ---
+
+    // 1. Smart Input Validation
+    function validateInputRealtime(input) {
+        const val = input.value;
+        const status = document.getElementById('inputStatus');
+        
+        // Regex to find coordinates even inside messier text
+        const coordRegex = /(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/;
+        const match = val.match(coordRegex);
+
+        if (match) {
+            status.innerHTML = `<span class="text-emerald-400"><i class="fa-solid fa-check"></i> พบพิกัด: ${match[1]}, ${match[2]}</span>`;
+            status.dataset.validLat = match[1];
+            status.dataset.validLng = match[2];
+            input.classList.remove('text-red-400');
+            input.classList.add('text-emerald-300');
+        } else if (val.length > 5) {
+            status.innerHTML = `<span class="text-red-400"><i class="fa-solid fa-xmark"></i> รูปแบบไม่ถูกต้อง</span>`;
+            input.classList.add('text-red-400');
+            input.classList.remove('text-emerald-300');
+            delete status.dataset.validLat;
+            delete status.dataset.validLng;
+        } else {
+            status.innerHTML = "รอรับข้อมูลพิกัด...";
+            input.classList.remove('text-red-400', 'text-emerald-300');
+        }
+    }
+
+    // 2. Main Logic: Initiate Opening
+    function initiateRouteOpening() {
+        const status = document.getElementById('inputStatus');
+        
+        // Use extracted coords if smart validation passed, otherwise try raw value
+        let dest = "";
+        if (status.dataset.validLat && status.dataset.validLng) {
+            dest = `${status.dataset.validLat},${status.dataset.validLng}`;
+        } else {
+            const rawVal = document.getElementById('destination').value.trim();
+            // Try last ditch extraction
+            const match = rawVal.match(/(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+            if(match) dest = `${match[1]},${match[2]}`;
+        }
+
+        if (!dest) {
+            showToast("กรุณาระบุพิกัดปลายทางให้ถูกต้อง", "error");
+            document.getElementById('destination').focus();
+            return;
+        }
+
+        // Open Link Manager Modal
+        openLinkManagerModal(dest);
+    }
+
+    // 3. Link Manager Modal (The Fix for Popup Blockers)
+    function openLinkManagerModal(destination) {
+        const title = `<i class="fa-solid fa-layer-group text-orange-500"></i> เตรียมเปิดเส้นทาง 12 จุด`;
+        
+        let contentHtml = `
+            <div class="space-y-4">
+                <div class="bg-slate-800/50 p-4 rounded-lg border border-slate-700">
+                    <p class="text-sm text-slate-400">ปลายทาง: <span class="text-emerald-400 font-mono font-bold">${destination}</span></p>
+                    <p class="text-xs text-slate-500 mt-1">ระบบสร้างลิงก์เตรียมไว้แล้ว ท่านสามารถกดเปิดทั้งหมด หรือเลือกเปิดทีละรายการ</p>
+                </div>
+                
+                <div class="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
+        `;
+
+        // Generate Links
+        locations.forEach((loc, index) => {
+            const url = `https://www.google.com/maps/dir/?api=1&origin=${loc.lat},${loc.lng}&destination=${destination}&travelmode=driving`;
+            contentHtml += `
+                <a href="${url}" target="_blank" class="flex items-center justify-between p-3 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-blue-500/50 transition-all group">
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <span class="text-xs font-mono text-slate-500 w-6">#${String(loc.id).padStart(2,'0')}</span>
+                        <span class="text-sm text-slate-300 truncate group-hover:text-white">${loc.name}</span>
+                    </div>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs text-slate-600 group-hover:text-blue-400"></i>
+                </a>
+            `;
+        });
+
+        contentHtml += `</div></div>`;
+
+        // Generate Footer Buttons
+        const footerHtml = `
+            <button onclick="closeModal()" class="px-4 py-2 text-sm text-slate-400 hover:text-white hover:bg-slate-800 rounded transition-colors">ยกเลิก</button>
+            <button onclick="batchOpenLinks('${destination}')" class="px-4 py-2 text-sm font-bold text-white bg-orange-600 hover:bg-orange-500 rounded shadow-lg shadow-orange-900/20 flex items-center gap-2">
+                <i class="fa-solid fa-paper-plane"></i> เปิดทั้งหมด (12 Tabs)
+            </button>
+        `;
+
+        openModal(title, contentHtml, footerHtml);
+    }
+
+    // 4. Batch Open Logic
+    function batchOpenLinks(destination) {
+        closeModal();
+        showToast("กำลังเปิด 12 หน้าต่าง...", "success");
+        
+        locations.forEach((loc, idx) => {
+            const url = `https://www.google.com/maps/dir/?api=1&origin=${loc.lat},${loc.lng}&destination=${destination}&travelmode=driving`;
+            setTimeout(() => {
+                window.open(url, '_blank');
+            }, idx * 150); // Slight delay to be gentle on browser
+        });
+    }
+
+    // --- UI Utilities ---
+    
     function renderGroups() {
         const container = document.getElementById('locationGridContainer');
         let fullHtml = '';
 
         locationGroups.forEach(group => {
-            // Filter locations for this group
             const groupLocs = locations.filter(loc => group.ids.includes(loc.id));
             if (groupLocs.length === 0) return;
 
-            // Generate Group Header
             let groupHtml = `
-                <div class="rounded-2xl overflow-hidden border ${group.border} shadow-lg bg-slate-900 hover:border-slate-600 transition-colors duration-300">
+                <div class="rounded-2xl overflow-hidden border ${group.border} bg-slate-900 shadow-lg">
                     <div class="px-5 py-3 border-b border-slate-800 ${group.bg} flex items-center gap-3">
-                        <div class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center shadow-sm border border-slate-700">
-                            <i class="fa-solid ${group.icon} ${group.color}"></i>
-                        </div>
-                        <h3 class="font-bold ${group.color} text-base tracking-wide">${group.title}</h3>
+                        <i class="fa-solid ${group.icon} ${group.color}"></i>
+                        <h3 class="font-bold ${group.color}">${group.title}</h3>
                     </div>
                     <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
             `;
 
-            // Generate Cards
             groupLocs.forEach(loc => {
                 let iconClass = 'fa-location-dot';
-                
-                // Keep icon logic for fallback or specifics inside card
-                if(loc.type.includes('Asphalt')) { iconClass = 'fa-fire-burner'; }
-                else if(loc.type.includes('Government')) { iconClass = 'fa-landmark'; }
-                else if(loc.type.includes('Material')) { iconClass = 'fa-cubes'; }
-                else if(loc.type.includes('Landmark')) { iconClass = 'fa-monument'; }
+                if(loc.type.includes('Asphalt')) iconClass = 'fa-fire-burner';
+                else if(loc.type.includes('Government')) iconClass = 'fa-landmark';
+                else if(loc.type.includes('Material')) iconClass = 'fa-cubes';
 
                 groupHtml += `
-                    <div class="site-card bg-slate-800 p-4 rounded-xl border border-slate-700 flex items-start justify-between group hover:border-orange-500 hover:bg-slate-700/50 transition-all relative">
+                    <div class="site-card bg-slate-800 p-4 rounded-xl border border-slate-700 flex items-start justify-between group">
                         <div class="flex-1 min-w-0 pr-4">
-                            <div class="flex items-center gap-2 mb-1.5">
-                                <span class="text-[10px] font-bold text-slate-500 font-mono bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">#${String(loc.id).padStart(2, '0')}</span>
+                            <h4 class="font-bold text-slate-300 text-sm truncate group-hover:text-orange-400">${loc.name}</h4>
+                            <div class="flex items-center gap-2 mt-2">
+                                <span class="bg-slate-950 text-slate-500 text-[10px] px-1.5 py-0.5 rounded border border-slate-800 font-mono">
+                                    ${loc.lat.toFixed(6)}, ${loc.lng.toFixed(6)}
+                                </span>
                             </div>
-                            <h4 class="font-bold text-slate-300 text-sm leading-snug group-hover:text-orange-400 transition-colors truncate">${loc.name}</h4>
-                            
-                            <!-- Clickable Coordinate Link -->
-                            <a href="https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}" target="_blank" 
-                               class="mt-2.5 flex items-center gap-1.5 text-slate-400 hover:text-blue-300 text-[11px] font-mono bg-slate-900 border border-slate-800 hover:border-blue-500/50 w-fit px-2 py-1.5 rounded-md shadow-sm transition-all group/coord z-10 relative hover:bg-slate-800">
-                                <i class="fa-solid fa-map-pin text-[10px] text-slate-500 group-hover/coord:text-blue-400 transition-colors"></i>
-                                <span>${loc.lat.toFixed(6)}, ${loc.lng.toFixed(6)}</span>
-                                <i class="fa-solid fa-arrow-up-right-from-square text-[9px] opacity-0 -ml-1 group-hover/coord:opacity-100 group-hover/coord:ml-1 transition-all duration-200"></i>
-                            </a>
-
                         </div>
-                        <div class="flex-shrink-0 text-slate-600 group-hover:text-orange-500 transition-colors pt-1">
-                            <i class="fa-solid ${iconClass} text-2xl"></i>
-                        </div>
+                        <i class="fa-solid ${iconClass} text-2xl text-slate-600 group-hover:text-orange-500"></i>
                     </div>
                 `;
             });
-
-            groupHtml += `
-                    </div>
-                </div>
-            `;
-            fullHtml += groupHtml;
+            fullHtml += groupHtml + `</div></div>`;
         });
-
         container.innerHTML = fullHtml;
     }
 
-    // Helper: Paste
     async function pasteFromClipboard() {
         try {
             const text = await navigator.clipboard.readText();
-            document.getElementById('destination').value = text;
+            const input = document.getElementById('destination');
+            input.value = text;
+            validateInputRealtime(input); // Trigger validation immediately
         } catch (err) {
-            alert('Clipboard permission denied. Please paste manually.');
+            showToast("ไม่สามารถเข้าถึง Clipboard ได้", "error");
         }
     }
 
-    // Main Logic
-    function openAllMaps() {
-        const destInput = document.getElementById('destination').value.trim();
+    // --- Modal & Toast System Logic ---
+
+    function openModal(titleHtml, bodyHtml, footerHtml) {
+        const overlay = document.getElementById('modalOverlay');
+        const content = document.getElementById('modalContent');
         
-        // Validation
-        if (!destInput || destInput.indexOf(',') === -1) {
-            alert("⚠️ Invalid Coordinates Format\nกรุณากรอกพิกัดให้ถูกต้อง (เช่น 14.8306, 101.1390)");
-            return;
+        document.getElementById('modalTitle').innerHTML = titleHtml;
+        document.getElementById('modalBody').innerHTML = bodyHtml;
+        document.getElementById('modalFooter').innerHTML = footerHtml;
+
+        overlay.classList.remove('hidden');
+        // Small delay to allow display:block to apply before opacity transition
+        setTimeout(() => {
+            overlay.classList.remove('opacity-0');
+            content.classList.remove('scale-95');
+            content.classList.add('scale-100');
+        }, 10);
+    }
+
+    function closeModal() {
+        const overlay = document.getElementById('modalOverlay');
+        const content = document.getElementById('modalContent');
+        
+        overlay.classList.add('opacity-0');
+        content.classList.remove('scale-100');
+        content.classList.add('scale-95');
+
+        setTimeout(() => {
+            overlay.classList.add('hidden');
+        }, 300);
+    }
+
+    function showToast(message, type = "success") {
+        const toast = document.getElementById('toast');
+        const msgEl = document.getElementById('toastMessage');
+        const icon = toast.querySelector('i');
+
+        msgEl.innerText = message;
+        
+        if (type === "error") {
+            toast.classList.remove('border-emerald-500');
+            toast.classList.add('border-red-500');
+            icon.className = "fa-solid fa-circle-exclamation text-red-400 text-xl";
+        } else {
+            toast.classList.remove('border-red-500');
+            toast.classList.add('border-emerald-500');
+            icon.className = "fa-solid fa-circle-check text-emerald-400 text-xl";
         }
 
-        const confirmAction = confirm(`[ENGINEER CONFIRMATION]\n\nเปิดแผนที่เส้นทางจากต้นทางทั้ง 12 จุด\nไปยังปลายทาง: ${destInput}\n\nยืนยันหรือไม่?`);
+        toast.classList.remove('translate-y-20', 'opacity-0');
         
-        if (confirmAction) {
-            const cleanDest = destInput.replace(/\s/g, '');
-            let count = 0;
-            
-            locations.forEach((org) => {
-                const url = `https://www.google.com/maps/dir/?api=1&origin=${org.lat},${org.lng}&destination=${cleanDest}&travelmode=driving`;
-                setTimeout(() => {
-                    window.open(url, '_blank');
-                }, count * 150); 
-                count++;
-            });
-        }
+        setTimeout(() => {
+            toast.classList.add('translate-y-20', 'opacity-0');
+        }, 3000);
     }
+
 </script>
 
 </body>
