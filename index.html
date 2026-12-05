@@ -822,7 +822,34 @@
         }
     }
 
+    let lastPdfOutputDir = "";
+
+    async function openSavedOutputFolder() {
+        if (!lastPdfOutputDir) {
+            showToast("ไม่พบที่อยู่โฟลเดอร์ที่บันทึก", "error");
+            return;
+        }
+        try {
+            const res = await fetch(`${PDF_HELPER_URL}/open-folder`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ outputDir: lastPdfOutputDir })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.status === 404) {
+                showToast("กรุณาอัปเดต Transport_PDF_Helper.exe เป็นเวอร์ชันล่าสุดเพื่อใช้ปุ่มเปิดโฟลเดอร์", "error");
+                return;
+            }
+            if (!res.ok || !data.ok) {
+                throw new Error(data.error || `HTTP ${res.status}`);
+            }
+        } catch (err) {
+            showToast(`ไม่สามารถเปิดโฟลเดอร์ได้: ${err.message || err}`, "error");
+        }
+    }
+
     function showPdfCompletedModal(job) {
+        lastPdfOutputDir = job.outputDir || "";
         if (Array.isArray(job.summaryRows) && job.summaryRows.length > 0) {
             lastDistanceReport = {
                 destination: job.destDisplay || resolveValidatedDestination() || '',
@@ -860,12 +887,18 @@
                 ${csvBlock}
             </div>
         `;
+        const openFolderBtn = lastPdfOutputDir ? `
+            <button onclick="openSavedOutputFolder()" type="button" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-100 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                <i class="fa-regular fa-folder-open text-amber-400"></i> เปิดโฟลเดอร์
+            </button>
+        ` : '';
         const copyBtn = lastDistanceReport ? `
             <button onclick="copyDistancesTsv()" type="button" class="px-3.5 py-2 rounded-lg bg-sky-600/90 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors">
                 <i class="fa-regular fa-copy"></i> คัดลอกตารางลง Google Sheets
             </button>
         ` : '';
         const footer = `
+            ${openFolderBtn}
             ${copyBtn}
             <button onclick="closeModal()" type="button" class="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg">ตกลง</button>
         `;

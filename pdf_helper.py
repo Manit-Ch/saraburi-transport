@@ -273,12 +273,13 @@ class HelperHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
         self.end_headers()
 
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/health":
-            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.1"})
+            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.2"})
             return
 
         if parsed.path == "/job-status":
@@ -297,6 +298,22 @@ class HelperHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+        if parsed.path == "/open-folder":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length).decode("utf-8")
+                data = json.loads(raw or "{}")
+                folder = str(data.get("outputDir", "")).strip()
+                if not folder or not os.path.isdir(folder):
+                    self._send_json(400, {"ok": False, "error": "ไม่พบโฟลเดอร์ที่ระบุ"})
+                    return
+                if hasattr(os, "startfile"):
+                    os.startfile(os.path.abspath(folder))
+                self._send_json(200, {"ok": True})
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+
         if parsed.path != "/start-pdf-job":
             self._send_json(404, {"ok": False, "error": "Not found"})
             return
@@ -363,7 +380,7 @@ def main():
         sys.exit(0)
 
     print("============================================================")
-    print("  Transport Distance PDF Helper v2.1 (Single PDF + Excel)")
+    print("  Transport Distance PDF Helper v2.2 (Single PDF + Excel)")
     print(f"  Listening on http://{HOST}:{PORT}")
     print("============================================================")
     try:
