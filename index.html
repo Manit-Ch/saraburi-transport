@@ -465,18 +465,10 @@
 
     /** Resolve validated destination string from input or show error toast. */
     function resolveValidatedDestination() {
-        const status = document.getElementById('inputStatus');
         const inputEl = document.getElementById('destination');
         const parsed = parseCoordinates(inputEl.value.trim());
 
-        let dest = "";
-        if (parsed && !parsed.invalidRange) {
-            dest = parsed.coord;
-        } else if (status.dataset.validLat && status.dataset.validLng) {
-            dest = `${status.dataset.validLat},${status.dataset.validLng}`;
-        }
-
-        if (!dest) {
+        if (!parsed || parsed.invalidRange) {
             const msg = parsed && parsed.invalidRange
                 ? "พิกัดไม่อยู่ในช่วงที่ถูกต้อง (Lat: -90..90, Lng: -180..180)"
                 : "กรุณาระบุพิกัดปลายทางให้ถูกต้อง";
@@ -484,7 +476,7 @@
             inputEl.focus();
             return null;
         }
-        return dest;
+        return parsed.coord;
     }
 
     // 2. Main Logic: Open Google Maps Links (all routes)
@@ -885,7 +877,7 @@
             <div class="space-y-4">
                 <div class="bg-slate-800/50 p-4 rounded-lg border border-slate-700">
                     <p class="text-sm text-slate-400">ปลายทาง: <span class="text-emerald-400 font-mono font-bold">${destination}</span></p>
-                    <p class="text-xs text-slate-500 mt-1">ระบบสร้างลิงก์เตรียมไว้แล้ว ท่านสามารถกดเปิดทั้งหมด หรือเลือกเปิดทีละรายการ</p>
+                    <p class="text-xs text-slate-500 mt-1">หากเบราว์เซอร์บล็อกบางแท็บ ท่านสามารถเปิดเส้นทางที่เหลือจากรายการทีละจุด</p>
                 </div>
                 
                 <div class="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
@@ -920,20 +912,22 @@
 
     // 4. Batch Open Logic
     function batchOpenLinks(destination) {
-        closeModal();
-        showToast(`กำลังเปิด ${locations.length} หน้าต่าง...`, "success");
-        
-        let blockedCount = 0;
-        locations.forEach((loc, idx) => {
+        let openedCount = 0;
+        locations.forEach(loc => {
             const url = buildMapsDirectionUrl(loc.lat, loc.lng, destination);
-            setTimeout(() => {
-                const win = window.open(url, '_blank');
-                if (!win) blockedCount++;
-                if (idx === locations.length - 1 && blockedCount > 0) {
-                    showToast(`เบราว์เซอร์บล็อก ${blockedCount} หน้าต่าง กรุณาอนุญาต Pop-ups หรือกดเปิดทีละรายการ`, "error");
-                }
-            }, idx * 150); // Slight delay to be gentle on browser
+            const openedWindow = window.open(url, '_blank');
+            if (openedWindow) {
+                openedWindow.opener = null;
+                openedCount++;
+            }
         });
+
+        if (openedCount === locations.length) {
+            closeModal();
+            showToast(`เปิดเส้นทางครบ ${openedCount} จุด`, "success");
+        } else {
+            showToast(`เบราว์เซอร์เปิดได้ ${openedCount} จาก ${locations.length} แท็บ โปรดเปิดรายการที่เหลือทีละจุด`, "error");
+        }
     }
 
     // --- UI Utilities ---
