@@ -27,32 +27,57 @@
         }
     </script>
     <!-- Fonts & Icons -->
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Favicon: Changed to Gear Icon for Consistency -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><path fill='%23f97316' d='M495.9 166.6c3.2 8.7 .5 18.4-6.4 24.6l-43.3 39.4c1.1 8.3 1.7 16.8 1.7 25.4s-.6 17.1-1.7 25.4l43.3 39.4c6.9 6.2 9.6 15.9 6.4 24.6c-4.4 11.9-9.7 23.3-15.8 34.3l-4.7 8.1c-6.6 11-14 21.4-22.1 31.2c-5.9 7.2-15.7 9.6-24.5 6.8l-55.7-17.7c-13.4 10.3-28.2 18.9-44 25.4l-12.5 57.1c-2 9.1-9 16.3-18.2 17.8c-13.8 2.3-28 3.5-42.5 3.5s-28.7-1.2-42.5-3.5c-9.2-1.5-16.2-8.7-18.2-17.8l-12.5-57.1c-15.8-6.5-30.6-15.1-44-25.4L83.1 425.9c-8.8 2.8-18.6 .3-24.5-6.8c-8.1-9.8-15.5-20.2-22.1-31.2l-4.7-8.1c-6.1-11-11.4-22.4-15.8-34.3c-3.2-8.7-.5-18.4 6.4-24.6l43.3-39.4C64.6 273.1 64 264.6 64 256s.6-17.1 1.7-25.4L22.4 191.2c-6.9-6.2-9.6-15.9-6.4-24.6c4.4-11.9 9.7-23.3 15.8-34.3l4.7-8.1c6.6-11 14-21.4 22.1-31.2c5.9-7.2 15.7-9.6 24.5-6.8l55.7 17.7c13.4-10.3 28.2-18.9 44-25.4l12.5-57.1c2-9.1 9-16.3 18.2-17.8C227.3 1.2 241.5 0 256 0s28.7 1.2 42.5 3.5c9.2 1.5 16.2 8.7 18.2 17.8l12.5 57.1c15.8 6.5 30.6 15.1 44 25.4l55.7-17.7c8.8-2.8 18.6-.3 24.5 6.8c8.1 9.8 15.5 20.2 22.1 31.2l4.7 8.1c6.1 11 11.4 22.4 15.8 34.3zM256 336a80 80 0 1 0 0-160 80 80 0 1 0 0 160z'/></svg>">
 
     <style>
-        body { font-family: 'Sarabun', sans-serif; background-color: #020617; color: #e2e8f0; }
+        body {
+            font-family: 'IBM Plex Sans Thai', sans-serif;
+            background-color: #030712;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
         .font-mono { font-family: 'JetBrains Mono', monospace; }
-        
+
+        /* Subtle Engineering Blueprint Grid */
+        .bg-grid-pattern {
+            background-image:
+                linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+            background-size: 36px 36px;
+        }
+
+        /* Glass Surface */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+        }
+
         /* Modern Card Interaction */
         .site-card {
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            border-left: 4px solid #334155;
+            position: relative;
+            transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+                        border-color 0.22s ease,
+                        background-color 0.22s ease,
+                        box-shadow 0.22s ease;
         }
         .site-card:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.5);
-            border-left-color: #f97316;
-            background-color: #1e293b;
+            box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(249, 115, 22, 0.25);
+            border-color: rgba(249, 115, 22, 0.45);
+            background-color: rgba(30, 41, 59, 0.78);
         }
 
         /* Modal Styles */
         .modal-backdrop {
-            background-color: rgba(2, 6, 23, 0.85);
-            backdrop-filter: blur(4px);
+            background-color: rgba(2, 6, 23, 0.78);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
         }
 
         @keyframes shimmer {
@@ -60,38 +85,76 @@
             100% { transform: translateX(100%); }
         }
         .animate-shimmer {
-            animation: shimmer 2s infinite linear;
+            animation: shimmer 1.8s infinite linear;
         }
 
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #0f172a; }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+        ::-webkit-scrollbar-thumb { background: rgba(71, 85, 105, 0.7); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.9); }
     </style>
 </head>
-<body class="antialiased selection:bg-orange-500 selection:text-white">
+<body class="antialiased selection:bg-orange-500/90 selection:text-white min-h-screen relative">
+
+    <!-- Ambient Background Layer -->
+    <div class="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
+        <div class="absolute inset-0 bg-grid-pattern"></div>
+        <div class="absolute -top-32 -left-24 w-[34rem] h-[34rem] rounded-full bg-orange-600/10 blur-[120px]"></div>
+        <div class="absolute top-1/3 -right-24 w-[30rem] h-[30rem] rounded-full bg-sky-600/10 blur-[120px]"></div>
+        <div class="absolute -bottom-40 left-1/3 w-[32rem] h-[32rem] rounded-full bg-amber-500/5 blur-[120px]"></div>
+    </div>
 
     <!-- Navbar -->
-    <nav class="bg-slate-900/90 backdrop-blur-md shadow-md border-b border-slate-800 sticky top-0 z-50">
+    <nav class="bg-slate-950/80 backdrop-blur-xl border-b border-white/[0.08] sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-20">
-                <div class="flex items-center gap-4">
-                    <!-- Engineering Logo Section -->
-                    <div class="relative h-14 w-14 flex-shrink-0 transition-transform hover:scale-105 duration-300">
-                        <div class="h-full w-full rounded-full bg-gradient-to-br from-slate-800 to-slate-950 border border-slate-700 flex items-center justify-center shadow-lg relative overflow-hidden group hover:border-orange-500/50 transition-colors">
-                            <!-- Decorative bg glow -->
-                            <div class="absolute inset-0 bg-orange-500/5 rounded-full blur-xl"></div>
-                            <!-- Main Gear Icon -->
-                            <i class="fa-solid fa-gears text-3xl text-orange-500 drop-shadow-md relative z-10"></i>
-                            <!-- Subtle rotating gear in background -->
-                            <i class="fa-solid fa-gear text-5xl text-slate-800 absolute -bottom-2 -right-2 opacity-30 -z-0"></i>
+            <div class="flex items-center justify-between min-h-[5.25rem] py-2.5 gap-4">
+                <div class="flex items-center gap-4 min-w-0">
+                    <!-- Organization Logo Section -->
+                    <div class="relative h-14 w-14 sm:h-16 sm:w-16 flex-shrink-0 group">
+                        <div class="absolute -inset-0.5 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 opacity-40 blur group-hover:opacity-65 transition duration-300"></div>
+                        <div class="relative h-full w-full rounded-full bg-white p-0.5 border border-white/20 flex items-center justify-center shadow-lg overflow-hidden">
+                            <img src="Logo_SBPAO.png" alt="โลโก้ องค์การบริหารส่วนจังหวัดสระบุรี"
+                                class="h-full w-full object-contain rounded-full group-hover:scale-105 transition-transform duration-300"
+                                onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                            <i class="hidden fa-solid fa-gears text-2xl text-orange-500"></i>
                         </div>
                     </div>
 
-                    <div class="flex flex-col justify-center">
-                        <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-100 leading-tight">โปรแกรมช่วยเปิดเส้นทางขนส่งวัสดุก่อสร้าง</h1>
-                        <p class="text-base text-slate-400 font-medium mt-0.5">สำนักช่าง องค์การบริหารส่วนจังหวัดสระบุรี</p>
+                    <div class="flex flex-col justify-center min-w-0">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h1 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight text-white leading-tight truncate">
+                                โปรแกรมช่วยเปิดเส้นทางขนส่งวัสดุก่อสร้าง
+                            </h1>
+                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-semibold tracking-wider uppercase bg-orange-500/15 text-orange-300 border border-orange-500/25">
+                                PRO
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-300 font-medium mt-0.5 truncate">
+                            สำนักช่าง องค์การบริหารส่วนจังหวัดสระบุรี
+                        </p>
+                        <p class="text-xs text-slate-400 mt-0.5 truncate">
+                            ผู้พัฒนาโปรแกรม นายมานิตย์ ชูศรีจันทร์ ตำแหน่ง วิศวกรโยธาชำนาญการ
+                        </p>
                     </div>
+                </div>
+
+                <!-- Right Status & Settings -->
+                <div class="flex items-center gap-2.5 flex-shrink-0">
+                    <div class="hidden md:flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-slate-900/90 border border-white/[0.08] shadow-inner">
+                        <span class="relative flex h-2.5 w-2.5">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60"></span>
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                        </span>
+                        <span class="text-xs text-slate-300 font-medium">
+                            จุดต้นทางพร้อมใช้งาน <span id="navCountBadge" class="font-mono font-bold text-white">10</span> จุด
+                        </span>
+                    </div>
+                    <button onclick="openUserGuideModal()" type="button" id="userGuideBtn"
+                        class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/[0.08] hover:border-sky-400/40 text-xs text-slate-300 hover:text-white transition-colors"
+                        title="ดูคู่มือการใช้งานโปรแกรมแบบย่อ">
+                        <i class="fa-solid fa-circle-question text-sky-400"></i>
+                        <span class="hidden sm:inline">คู่มือใช้งาน</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -100,50 +163,84 @@
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative">
         
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             
             <!-- Left Panel: Controls -->
-            <div class="lg:col-span-4 space-y-6">
-                <div class="bg-slate-900 rounded-2xl shadow-xl border border-slate-800 sticky top-28 z-40">
+            <div class="lg:col-span-4 space-y-5 lg:sticky lg:top-28 z-40">
+                <div class="glass-panel rounded-2xl shadow-2xl overflow-hidden">
+                    <!-- Top Accent Bar -->
+                    <div class="h-1 w-full bg-gradient-to-r from-orange-500 via-amber-400 to-red-500"></div>
+
                     <div class="p-6">
-                        <div class="flex items-center justify-between mb-6">
-                            <h2 class="text-base font-bold text-slate-100 flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-lg bg-blue-900/30 text-blue-400 flex items-center justify-center border border-blue-900/50">
+                        <div class="flex items-center justify-between gap-2 mb-5">
+                            <h2 class="text-base font-bold text-white flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center border border-sky-400/25 shadow-inner">
                                     <i class="fa-solid fa-map-location-dot"></i>
                                 </div>
                                 <span>พิกัดปลายทาง (Target)</span>
                             </h2>
-                            <span class="text-[10px] text-slate-500 bg-slate-800 px-2 py-1 rounded border border-slate-700">Smart Input Active</span>
+                            <span class="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-300 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                                <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
+                                Smart Input
+                            </span>
                         </div>
                         
-                        <div class="space-y-5">
+                        <div class="space-y-4">
                             <!-- Smart Input -->
-                            <div class="group relative flex items-center bg-slate-800/50 hover:bg-slate-800 rounded-xl border border-slate-700/50 hover:border-blue-500/50 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500/20 transition-all duration-200 p-1">
-                                <div class="pl-3 pr-2 text-slate-500 group-hover:text-blue-400 transition-colors">
+                            <div class="group relative flex items-center bg-slate-950/80 hover:bg-slate-950 rounded-xl border border-slate-700/70 hover:border-sky-400/50 focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all duration-200 p-1.5 shadow-inner">
+                                <div class="pl-2.5 pr-2 text-slate-500 group-focus-within:text-sky-400 transition-colors">
                                     <i class="fa-solid fa-crosshairs"></i>
                                 </div>
                                 <input type="text" id="destination" 
                                     oninput="validateInputRealtime(this)"
-                                    class="w-full bg-transparent border-none focus:ring-0 text-slate-200 placeholder-slate-600 font-mono text-base py-3 px-1"
+                                    class="w-full bg-transparent border-none outline-none focus:outline-none focus:ring-0 text-slate-100 placeholder-slate-500 font-mono text-sm sm:text-base py-2.5 px-1 min-w-0"
                                     placeholder="วางพิกัดที่นี่ (เช่น 14.83, 101.13)">
-                                <button onclick="pasteFromClipboard()" class="mr-1 p-2 text-slate-500 hover:text-blue-400 hover:bg-slate-700 rounded-lg transition-colors" title="Paste">
+                                <button id="clearInputBtn" onclick="clearDestinationInput()" type="button" class="hidden p-2 text-slate-500 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition-colors flex-shrink-0" title="ล้างข้อมูล">
+                                    <i class="fa-solid fa-xmark text-sm"></i>
+                                </button>
+                                <button onclick="pasteFromClipboard()" type="button" class="ml-0.5 p-2 text-slate-400 hover:text-sky-300 hover:bg-slate-800 rounded-lg transition-colors flex-shrink-0" title="Paste">
                                     <i class="fa-regular fa-paste"></i>
                                 </button>
                             </div>
+
                             <!-- Validation Status Message -->
-                            <div id="inputStatus" class="h-4 text-[11px] font-mono text-right transition-colors duration-300 text-slate-600">
-                                รอรับข้อมูลพิกัด...
+                            <div class="flex items-center justify-between gap-2 min-h-[1.25rem]">
+                                <span class="text-xs text-slate-500">รองรับพิกัดหรือลิงก์ Maps</span>
+                                <div id="inputStatus" class="text-xs font-mono text-right transition-colors duration-300 text-slate-400">
+                                    รอรับข้อมูลพิกัด...
+                                </div>
                             </div>
 
-                            <!-- Main Action Button -->
-                            <button onclick="initiateRouteOpening()" 
-                                class="relative w-full group overflow-hidden bg-gradient-to-r from-orange-700 to-red-700 hover:from-orange-600 hover:to-red-600 text-white font-extrabold text-xl py-5 px-6 rounded-2xl shadow-lg shadow-orange-900/40 transform transition-all duration-300 hover:-translate-y-1 hover:shadow-xl active:scale-95 border border-white/10">
-                                <div class="absolute inset-0 -translate-x-full group-hover:animate-shimmer bg-gradient-to-r from-transparent via-white/10 to-transparent z-10 pointer-events-none"></div>
-                                <div class="relative z-20 flex items-center justify-center gap-3">
-                                    <span class="tracking-widest uppercase">คำนวณเส้นทาง 12 จุด</span>
-                                    <i class="fa-solid fa-chevron-right text-sm opacity-70 group-hover:translate-x-1 transition-transform"></i>
+                            <!-- Main Action Button: Open Google Maps (all routes) -->
+                            <button id="mainActionBtn" onclick="initiateRouteOpening()" 
+                                class="relative w-full group overflow-hidden bg-gradient-to-r from-orange-500 via-orange-600 to-red-600 hover:from-orange-400 hover:via-orange-500 hover:to-red-500 text-white font-semibold text-sm sm:text-base py-3 px-4 rounded-xl shadow-lg shadow-orange-950/60 hover:shadow-orange-600/30 transform transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] border border-white/15">
+                                <div class="absolute inset-0 -translate-x-full group-hover:animate-shimmer bg-gradient-to-r from-transparent via-white/20 to-transparent z-10 pointer-events-none"></div>
+                                <div class="relative z-20 flex items-center justify-center gap-2 whitespace-nowrap">
+                                    <i id="calcBtnIcon" class="fa-solid fa-route text-sm opacity-90"></i>
+                                    <span id="calcBtnLabel" class="tracking-wide">เปิดลิงก์ Google Maps (10 จุด)</span>
+                                    <i class="fa-solid fa-arrow-right text-xs opacity-80 group-hover:translate-x-1 transition-transform"></i>
                                 </div>
                             </button>
+
+                            <!-- Print PDF Button: Automated 10-point PDF export via local helper -->
+                            <button id="printPdfBtn" onclick="printAllRoutesToPdf()" type="button"
+                                class="w-full py-2.5 px-4 rounded-xl bg-slate-950/70 hover:bg-slate-800/90 border border-sky-500/30 hover:border-sky-400/60 text-sm font-semibold text-sky-300 hover:text-sky-200 flex items-center justify-center gap-2 whitespace-nowrap transition-all disabled:opacity-60 disabled:cursor-wait">
+                                <span id="pdfHelperStatusDot" class="h-2 w-2 rounded-full bg-slate-500 flex-shrink-0" title="สถานะตัวช่วยพิมพ์ PDF"></span>
+                                <i id="printPdfIcon" class="fa-solid fa-file-pdf text-sky-400"></i>
+                                <span id="printPdfLabel">พิมพ์เส้นทางทั้ง 10 จุด (PDF)</span>
+                            </button>
+                        </div>
+
+                        <!-- Quick Guide Strip -->
+                        <div class="mt-5 pt-4 border-t border-white/[0.06] grid grid-cols-2 gap-2.5 text-xs text-slate-400">
+                            <div class="flex items-center gap-2 bg-slate-950/50 px-3 py-2 rounded-lg border border-white/[0.04]">
+                                <i class="fa-regular fa-keyboard text-orange-400"></i>
+                                <span>กด <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 font-mono text-xs">Enter</kbd> เพื่อเปิด</span>
+                            </div>
+                            <div class="flex items-center gap-2 bg-slate-950/50 px-3 py-2 rounded-lg border border-white/[0.04]">
+                                <i class="fa-solid fa-up-right-from-square text-sky-400"></i>
+                                <span>เลือกเปิดทีละจุดได้</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -151,9 +248,28 @@
 
             <!-- Right Panel: Grid -->
             <div class="lg:col-span-8">
-                <div id="locationGridContainer" class="space-y-6 pb-12"></div>
+                <div class="flex items-center justify-between mb-4 px-1">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-1.5 h-5 rounded-full bg-gradient-to-b from-orange-400 to-amber-500"></span>
+                        <h2 class="text-sm sm:text-base font-bold text-slate-200 tracking-wide">รายการแหล่งวัสดุและจุดอ้างอิง</h2>
+                    </div>
+                    <span class="text-xs text-slate-400 font-mono" id="gridSummaryLabel">5 กลุ่ม • 10 จุด</span>
+                </div>
+                <div id="locationGridContainer" class="space-y-5 pb-8"></div>
             </div>
         </div>
+
+        <!-- Footer & Disclaimer -->
+        <footer class="mt-4 pt-6 border-t border-white/[0.08] text-xs text-slate-400 leading-relaxed">
+            <div class="glass-panel rounded-xl px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <p>
+                    <strong class="text-slate-200">ข้อจำกัดความรับผิดชอบ:</strong>
+                    โปรแกรมนี้จัดทำขึ้นเพื่อช่วยอำนวยความสะดวกในการตรวจสอบระยะทางเบื้องต้นเท่านั้น ผู้ใช้งานควรตรวจสอบความถูกต้องของพิกัด เส้นทาง และระยะทางจาก Google Maps อย่างเป็นทางการอีกครั้ง<br>
+                    <span class="whitespace-nowrap">ผู้พัฒนา</span>ขอสงวนสิทธิ์ไม่รับผิดชอบต่อความคลาดเคลื่อนหรือความเสียหายใดๆ ที่อาจเกิดขึ้นจากการใช้งาน
+                </p>
+                <span class="text-slate-500 font-mono whitespace-nowrap flex-shrink-0">v2.2 Pro</span>
+            </div>
+        </footer>
     </main>
 
     <!-- ================= MODALS SYSTEM ================= -->
@@ -162,16 +278,16 @@
     <div id="modalOverlay" class="fixed inset-0 z-[100] hidden modal-backdrop flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
         
         <!-- Content Wrapper -->
-        <div id="modalContent" class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-lg transform scale-95 transition-transform duration-300 overflow-hidden flex flex-col max-h-[90vh]">
+        <div id="modalContent" class="bg-slate-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl w-full max-w-lg transform scale-95 transition-transform duration-300 overflow-hidden flex flex-col max-h-[90vh]">
             
             <!-- Modal Header -->
-            <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center bg-slate-950/50">
-                <h3 id="modalTitle" class="text-lg font-bold text-slate-200 flex items-center gap-2">
+            <div class="px-6 py-4 border-b border-white/[0.08] flex justify-between items-center bg-slate-950/60">
+                <h3 id="modalTitle" class="text-base sm:text-lg font-bold text-white flex items-center gap-2.5">
                     <!-- Icon injected here -->
                     <span>Title</span>
                 </h3>
-                <button onclick="closeModal()" class="text-slate-500 hover:text-white transition-colors">
-                    <i class="fa-solid fa-xmark text-xl"></i>
+                <button onclick="closeModal()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors" title="ปิดหน้าต่าง">
+                    <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
 
@@ -181,18 +297,18 @@
             </div>
 
             <!-- Modal Footer -->
-            <div id="modalFooter" class="px-6 py-4 border-t border-slate-800 bg-slate-950/30 flex justify-end gap-3">
+            <div id="modalFooter" class="px-6 py-4 border-t border-white/[0.08] bg-slate-950/50 flex justify-end gap-3">
                 <!-- Buttons injected here -->
             </div>
         </div>
     </div>
 
     <!-- 2. Hidden Toast Notification -->
-    <div id="toast" class="fixed bottom-6 right-6 z-[110] transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-800 border-l-4 border-emerald-500 text-white px-6 py-4 rounded shadow-2xl flex items-center gap-4">
-        <i class="fa-solid fa-circle-check text-emerald-400 text-xl"></i>
-        <div>
-            <h4 class="font-bold text-sm">Success</h4>
-            <p id="toastMessage" class="text-xs text-slate-300">Operation completed.</p>
+    <div id="toast" class="fixed bottom-6 right-6 z-[110] transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900/95 backdrop-blur-xl border border-white/10 border-l-4 border-emerald-500 text-white px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-3.5 pointer-events-none max-w-sm">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-xl flex-shrink-0"></i>
+        <div class="min-w-0">
+            <h4 id="toastTitle" class="font-bold text-sm text-white">สำเร็จ</h4>
+            <p id="toastMessage" class="text-xs text-slate-300 mt-0.5 leading-relaxed">Operation completed.</p>
         </div>
     </div>
 
@@ -202,63 +318,142 @@
     //  ท่านสามารถแก้ไขพิกัด (lat, lng) หรือชื่อบริษัทได้ที่นี่
     // =========================================================================
     const locations = [
-        { id: 1, name: "บริษัท อรุณธรณี จำกัด", type: "Material Source", lat: 14.758339, lng: 100.903549 },
-        { id: 2, name: "บ่อดินทอง บ่อลูกรัง", type: "Material Source", lat: 14.685938, lng: 100.922860 },
-        { id: 3, name: "บ่อลูกรังนนท์ศิลา", type: "Material Source", lat: 14.703466, lng: 100.952218 },
-        { id: 4, name: "บริษัท ส.ศิลาทอง สระบุรี จำกัด", type: "Material Source", lat: 14.708394, lng: 100.868885 },
-        { id: 5, name: "ศาลากลางจังหวัดสระบุรี", type: "Government", lat: 14.5363519, lng: 100.9339204 },
-        { id: 6, name: "อนุสาวรีย์ประชาธิปไตย (อ้างอิง)", type: "Landmark", lat: 13.7566941, lng: 100.5019322 },
-        { id: 7, name: "ศาลากลางจังหวัดอ่างทอง", type: "Government", lat: 14.5892867, lng: 100.4547736 },
-        { id: 8, name: "Tipco Asphalt (นครราชสีมา)", type: "Asphalt Plant", lat: 14.8975958, lng: 101.906613 },
-        { id: 9, name: "Raycol Asphalt Co., Ltd.", type: "Asphalt Plant", lat: 12.8636266, lng: 101.0846055 },
-        { id: 10, name: "Thai Bitumen Co., Ltd. (สุราษฎร์ธานี)", type: "Asphalt Plant", lat: 9.1634476, lng: 99.3862852 },
-        { id: 11, name: "บริษัท ซีโก้ แอสฟัลท์ จำกัด", type: "Asphalt Plant", lat: 14.0881209, lng: 99.8387843 },
-        { id: 12, name: "บริษัท โซล่าแอสฟัลท์ จำกัด (สนง.ใหญ่)", type: "Asphalt Plant", lat: 13.8465716, lng: 99.8880455 }
+        { id: 1, name: "บ่อลูกรังอรุณธรณี (สระบุรี)", type: "Material Source", lat: 14.715388, lng: 100.9038978 },
+        { id: 2, name: "บ่อดินทอง บ่อลูกรัง (สระบุรี)", type: "Material Source", lat: 14.70328, lng: 100.952240 },
+        { id: 3, name: "ชมรมโรงโม่หินหน้าพระลาน (สระบุรี)", type: "Material Source", lat: 14.708394, lng: 100.868885 },
+        { id: 4, name: "ศาลากลางจังหวัดสระบุรี", type: "Government", lat: 14.5363519, lng: 100.9339204 },
+        { id: 5, name: "อนุสาวรีย์ประชาธิปไตย", type: "Landmark", lat: 13.7566941, lng: 100.5019322 },
+        { id: 6, name: "ศาลากลางจังหวัดอ่างทอง", type: "Government", lat: 14.5892867, lng: 100.4547736 },
+        { id: 7, name: "Tipco Asphalt (นครราชสีมา)", type: "Asphalt Plant", lat: 14.8975958, lng: 101.906613 },
+        { id: 8, name: "Thai Bitumen Co., Ltd. (สุราษฎร์ธานี)", type: "Asphalt Plant", lat: 9.1634476, lng: 99.3862852 },
+        { id: 9, name: "บริษัท ซีโก้ แอสฟัลท์ จำกัด (สุพรรณบุรี)", type: "Asphalt Plant", lat: 14.0881209, lng: 99.8387843 },
+        { id: 10, name: "บริษัท โซล่าแอสฟัลท์ จำกัด (ราชบุรี)", type: "Asphalt Plant", lat: 13.8465716, lng: 99.8880455 }
     ];
 
     // --- Configuration ---
+    const PDF_HELPER_URL = "http://127.0.0.1:8787";
+
     const CONFIG = {
         appTitle: "Opening Routes",
-        version: "2.1 Pro"
+        version: "2.2 Pro"
     };
 
     const locationGroups = [
-        { title: "แหล่งวัสดุลูกรัง", ids: [1, 2, 3], icon: "fa-cubes", color: "text-amber-400", bg: "bg-amber-900/10", border: "border-amber-900/20" },
-        { title: "แหล่งวัสดุหิน", ids: [4], icon: "fa-mountain", color: "text-slate-300", bg: "bg-slate-800/50", border: "border-slate-700" },
-        { title: "จุดอ้างอิงอื่นๆ", ids: [5, 6], icon: "fa-map-pin", color: "text-blue-400", bg: "bg-blue-900/10", border: "border-blue-900/20" },
-        { title: "แหล่งวัสดุทราย", ids: [7], icon: "fa-water", color: "text-cyan-400", bg: "bg-cyan-900/10", border: "border-cyan-900/20" },
-        { title: "แหล่งวัสดุแอสฟัลต์", ids: [8, 9, 10, 11, 12], icon: "fa-road", color: "text-orange-400", bg: "bg-orange-900/10", border: "border-orange-900/20" }
+        { title: "แหล่งวัสดุลูกรัง", ids: [1, 2], icon: "fa-cubes", color: "text-amber-400", bg: "bg-amber-900/10", border: "border-amber-900/20" },
+        { title: "แหล่งวัสดุหิน", ids: [3], icon: "fa-mountain", color: "text-slate-300", bg: "bg-slate-800/50", border: "border-slate-700" },
+        { title: "จุดอ้างอิงอื่นๆ", ids: [4, 5], icon: "fa-map-pin", color: "text-blue-400", bg: "bg-blue-900/10", border: "border-blue-900/20" },
+        { title: "แหล่งวัสดุทราย", ids: [6], icon: "fa-water", color: "text-cyan-400", bg: "bg-cyan-900/10", border: "border-cyan-900/20" },
+        { title: "แหล่งวัสดุแอสฟัลต์", ids: [7, 8, 9, 10], icon: "fa-road", color: "text-orange-400", bg: "bg-orange-900/10", border: "border-orange-900/20" }
     ];
+
+    let modalCloseTimer = null;
+    let toastTimer = null;
+    let lastDistanceReport = null;
 
     // --- Initialization ---
     window.onload = function() {
         renderGroups();
+        const total = locations.length;
+        document.getElementById('calcBtnLabel').innerText = `เปิดลิงก์ Google Maps (${total} จุด)`;
+        const printPdfLabel = document.getElementById('printPdfLabel');
+        if (printPdfLabel) printPdfLabel.innerText = `พิมพ์เส้นทางทั้ง ${total} จุด (PDF)`;
+        const navCount = document.getElementById('navCountBadge');
+        if (navCount) navCount.innerText = total;
+        const gridSummary = document.getElementById('gridSummaryLabel');
+        if (gridSummary) gridSummary.innerText = `${locationGroups.length} กลุ่ม • ${total} จุด`;
+        updatePdfHelperStatusUI();
+        initEventListeners();
+    };
+
+    function initEventListeners() {
+        const destInput = document.getElementById('destination');
+        destInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                initiateRouteOpening();
+            }
+        });
+
+        const overlay = document.getElementById('modalOverlay');
+        overlay.addEventListener('click', (event) => {
+            if (event.target === overlay) {
+                closeModal();
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !overlay.classList.contains('hidden')) {
+                closeModal();
+            }
+        });
+
+        window.addEventListener('focus', updatePdfHelperStatusUI);
     }
 
     // --- Core Functions ---
 
-    function extractCoordinates(value) {
-        const match = value.match(/(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+    /** Extract and range-check lat/lng coordinates from arbitrary input text. */
+    function parseCoordinates(text) {
+        const coordRegex = /(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/;
+        const match = text.match(coordRegex);
         if (!match) return null;
 
-        const latitude = Number(match[1]);
-        const longitude = Number(match[2]);
-        if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
+        const lat = parseFloat(match[1]);
+        const lng = parseFloat(match[2]);
+        if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+            return { invalidRange: true };
+        }
+        return { lat: match[1], lng: match[2], coord: `${match[1]},${match[2]}` };
+    }
 
-        return { latitude: match[1], longitude: match[2] };
+    /** Build a Google Maps driving directions URL from origin to destination, optionally locked via waypoints. */
+    function buildMapsDirectionUrl(originLat, originLng, destination, waypoints = []) {
+        let url = `https://www.google.com/maps/dir/?api=1&origin=${originLat},${originLng}&destination=${destination}&travelmode=driving`;
+        if (Array.isArray(waypoints) && waypoints.length > 0) {
+            url += `&waypoints=${encodeURIComponent(waypoints.join('|'))}`;
+        }
+        return url;
+    }
+
+    /** Get shortest route object from a location's routes array. */
+    function getShortestRouteObj(routes) {
+        if (!Array.isArray(routes) || routes.length === 0) return null;
+        return routes.reduce((best, r) => {
+            if (!best) return r;
+            const bDist = typeof best.distanceMeters === 'number' ? best.distanceMeters : Infinity;
+            const rDist = typeof r.distanceMeters === 'number' ? r.distanceMeters : Infinity;
+            return rDist < bDist ? r : best;
+        }, null);
     }
 
     // 1. Smart Input Validation
     function validateInputRealtime(input) {
         const val = input.value;
         const status = document.getElementById('inputStatus');
-        const coordinates = extractCoordinates(val);
+        const clearBtn = document.getElementById('clearInputBtn');
+        if (clearBtn) {
+            clearBtn.classList.toggle('hidden', val.length === 0);
+        }
+        const parsed = parseCoordinates(val);
 
-        if (coordinates) {
-            status.innerHTML = `<span class="text-emerald-400"><i class="fa-solid fa-check"></i> พบพิกัด: ${coordinates.latitude}, ${coordinates.longitude}</span>`;
+        if (parsed && !parsed.invalidRange) {
+            status.innerHTML = `<span class="text-emerald-400"><i class="fa-solid fa-check"></i> พบพิกัด: ${parsed.lat}, ${parsed.lng}</span>`;
+            status.dataset.validLat = parsed.lat;
+            status.dataset.validLng = parsed.lng;
             input.classList.remove('text-red-400');
             input.classList.add('text-emerald-300');
-        } else if (val.length > 5) {
+            return;
+        }
+
+        // Clear any previous validated coordinates before handling invalid/empty states
+        delete status.dataset.validLat;
+        delete status.dataset.validLng;
+
+        if (parsed && parsed.invalidRange) {
+            status.innerHTML = `<span class="text-red-400"><i class="fa-solid fa-xmark"></i> พิกัดเกินช่วงที่ถูกต้อง (Lat -90..90, Lng -180..180)</span>`;
+            input.classList.add('text-red-400');
+            input.classList.remove('text-emerald-300');
+        } else if (val.trim().length > 5) {
             status.innerHTML = `<span class="text-red-400"><i class="fa-solid fa-xmark"></i> รูปแบบไม่ถูกต้อง</span>`;
             input.classList.add('text-red-400');
             input.classList.remove('text-emerald-300');
@@ -268,24 +463,415 @@
         }
     }
 
-    // 2. Main Logic: Initiate Opening
-    function initiateRouteOpening() {
-        const input = document.getElementById('destination');
-        const coordinates = extractCoordinates(input.value.trim());
+    /** Resolve validated destination string from input or show error toast. */
+    function resolveValidatedDestination() {
+        const inputEl = document.getElementById('destination');
+        const parsed = parseCoordinates(inputEl.value.trim());
 
-        if (!coordinates) {
-            showToast("กรุณาระบุพิกัดปลายทางให้ถูกต้อง", "error");
-            input.focus();
+        if (!parsed || parsed.invalidRange) {
+            const msg = parsed && parsed.invalidRange
+                ? "พิกัดไม่อยู่ในช่วงที่ถูกต้อง (Lat: -90..90, Lng: -180..180)"
+                : "กรุณาระบุพิกัดปลายทางให้ถูกต้อง";
+            showToast(msg, "error");
+            inputEl.focus();
+            return null;
+        }
+        return parsed.coord;
+    }
+
+    // 2. Main Logic: Open Google Maps Links (all routes)
+    function initiateRouteOpening() {
+        const dest = resolveValidatedDestination();
+        if (!dest) return;
+        openLinkManagerModal(dest);
+    }
+
+    // --- Spreadsheet Distance Helpers (used by PDF summary copy) ---
+
+    /** Compute floored integer km from minimum distanceMeters (fallback to distanceKm). */
+    function getShortestFlooredKm(routes) {
+        if (!Array.isArray(routes) || routes.length === 0) return null;
+        let minMeters = Infinity;
+        let minKm = Infinity;
+        routes.forEach(r => {
+            if (typeof r.distanceMeters === 'number' && r.distanceMeters < minMeters) {
+                minMeters = r.distanceMeters;
+            }
+            if (typeof r.distanceKm === 'number' && r.distanceKm < minKm) {
+                minKm = r.distanceKm;
+            }
+        });
+        if (minMeters !== Infinity) return Math.floor(minMeters / 1000);
+        if (minKm !== Infinity) return Math.floor(minKm);
+        return null;
+    }
+
+    /** Build normalized tabular rows for UI table, TSV clipboard copy, and CSV export. */
+    function buildDistanceTableData(destination, apiResults) {
+        const locMap = new Map(locations.map(l => [l.id, l]));
+        const maxRoutes = Math.max(
+            1,
+            ...apiResults.map(item => (item.ok && Array.isArray(item.routes)) ? item.routes.length : 0)
+        );
+
+        const rows = apiResults.map(item => {
+            const loc = locMap.get(item.id) || { id: item.id, name: `จุดที่ #${item.id}`, lat: '', lng: '' };
+            const routes = (item.ok && Array.isArray(item.routes)) ? item.routes : [];
+            const shortestRoute = item.ok ? getShortestRouteObj(routes) : null;
+            const minMeters = shortestRoute && typeof shortestRoute.distanceMeters === 'number'
+                ? shortestRoute.distanceMeters
+                : Infinity;
+            const shortestFlooredKm = item.ok ? getShortestFlooredKm(routes) : null;
+            const waypoints = (shortestRoute && Array.isArray(shortestRoute.waypoints)) ? shortestRoute.waypoints : [];
+
+            return {
+                id: loc.id,
+                name: loc.name,
+                lat: loc.lat,
+                lng: loc.lng,
+                ok: Boolean(item.ok && routes.length > 0),
+                errorText: item.error || item.status || 'ERROR',
+                routes,
+                minMeters,
+                shortestFlooredKm,
+                mapsUrl: (loc.lat !== '' && loc.lng !== '') ? buildMapsDirectionUrl(loc.lat, loc.lng, destination, waypoints) : '#'
+            };
+        });
+
+        return { destination, maxRoutes, rows };
+    }
+
+    function buildSpreadsheetMatrix() {
+        if (!lastDistanceReport) return null;
+        const { maxRoutes, rows } = buildDistanceTableData(lastDistanceReport.destination, lastDistanceReport.results);
+        const dest6 = formatCoords6(lastDistanceReport.destination);
+        const metaRow = ["พิกัดปลายทาง", dest6];
+        const header = [
+            "ลำดับ",
+            "จุดเริ่มต้น / แหล่งวัสดุ",
+            ...Array.from({ length: maxRoutes }, (_, i) => `Route ${i + 1} (กม.)`),
+            "ระยะทางที่สั้นที่สุด (กม.)"
+        ];
+        const body = rows.map(row => {
+            const routeCols = Array.from({ length: maxRoutes }, (_, i) => {
+                const r = row.routes[i];
+                if (!r) return "";
+                return typeof r.distanceKm === 'number' ? r.distanceKm.toFixed(2) : (r.distanceText || "");
+            });
+            const shortestCol = row.ok && row.shortestFlooredKm !== null ? String(row.shortestFlooredKm) : (row.errorText || "");
+            return [row.id, row.name, ...routeCols, shortestCol];
+        });
+        return [metaRow, header, ...body];
+    }
+
+    async function copyDistancesTsv() {
+        const matrix = buildSpreadsheetMatrix();
+        if (!matrix) return;
+        const tsv = matrix.map(row => row.map(cell => String(cell).replace(/\t|\r?\n/g, ' ')).join('\t')).join('\n');
+        try {
+            await navigator.clipboard.writeText(tsv);
+            showToast("คัดลอกตารางแล้ว กด Ctrl+V วางใน Google Sheets หรือ Excel ได้เลย", "success");
+        } catch (err) {
+            showToast("ไม่สามารถคัดลอกลง Clipboard ได้ กรุณาใช้ปุ่ม Export Excel (.csv)", "error");
+        }
+    }
+
+    /** Format "lat,lng" coordinate string to 6 decimal places for display. */
+    function formatCoords6(coordStr) {
+        const parts = String(coordStr || '').split(',');
+        if (parts.length !== 2) return coordStr;
+        const lat = parseFloat(parts[0]);
+        const lng = parseFloat(parts[1]);
+        if (Number.isNaN(lat) || Number.isNaN(lng)) return coordStr;
+        return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    }
+
+    // --- Automated PDF Helper Integration ---
+
+    function setPrintPdfLoading(isLoading) {
+        const btn = document.getElementById('printPdfBtn');
+        const icon = document.getElementById('printPdfIcon');
+        const label = document.getElementById('printPdfLabel');
+        if (!btn || !icon || !label) return;
+
+        btn.disabled = isLoading;
+        if (isLoading) {
+            icon.className = "fa-solid fa-spinner fa-spin text-sky-400";
+            label.innerText = "กำลังเลือกโฟลเดอร์ & พิมพ์ PDF...";
+        } else {
+            icon.className = "fa-solid fa-file-pdf text-sky-400";
+            label.innerText = `พิมพ์เส้นทางทั้ง ${locations.length} จุด (PDF)`;
+        }
+    }
+
+    async function checkPdfHelperHealth() {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 1800);
+        try {
+            const res = await fetch(`${PDF_HELPER_URL}/health`, { method: "GET", signal: controller.signal });
+            if (!res.ok) return false;
+            const data = await res.json();
+            return Boolean(data && data.ok);
+        } catch (err) {
+            return false;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    async function updatePdfHelperStatusUI() {
+        const dot = document.getElementById('pdfHelperStatusDot');
+        if (!dot) return;
+        const isAlive = await checkPdfHelperHealth();
+        dot.classList.toggle('bg-emerald-400', isAlive);
+        dot.classList.toggle('bg-slate-500', !isAlive);
+        dot.title = isAlive ? 'ตัวช่วยพิมพ์ PDF พร้อมใช้งาน' : 'ยังไม่พบตัวช่วยพิมพ์ PDF';
+        return isAlive;
+    }
+
+    function getPdfHelperDownloadHref() {
+        return window.location.hostname.endsWith('github.io')
+            ? 'https://github.com/Manit-Ch/saraburi-transport/releases/latest/download/Transport_PDF_Helper.exe'
+            : 'Transport_PDF_Helper.exe';
+    }
+
+    function openUserGuideModal() {
+        const downloadHref = getPdfHelperDownloadHref();
+        const title = `<i class="fa-solid fa-book-open text-sky-400"></i> <span>คู่มือการใช้งาน (ฉบับย่อ)</span>`;
+        const bodyHtml = `
+            <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <div class="bg-slate-950/60 border border-white/[0.08] p-3.5 rounded-xl flex gap-3">
+                    <span class="w-6 h-6 rounded-full bg-sky-500/20 text-sky-300 font-mono font-bold text-xs flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
+                    <div>
+                        <p class="font-semibold text-white">ระบุพิกัดปลายทาง</p>
+                        <p class="text-xs text-slate-400 mt-0.5">วางพิกัด (เช่น <code class="font-mono text-sky-300">14.83, 101.13</code>) หรือลิงก์ Google Maps ลงในช่องรับพิกัด</p>
+                    </div>
+                </div>
+                <div class="bg-slate-950/60 border border-white/[0.08] p-3.5 rounded-xl flex gap-3">
+                    <span class="w-6 h-6 rounded-full bg-orange-500/20 text-orange-300 font-mono font-bold text-xs flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
+                    <div>
+                        <p class="font-semibold text-white">เปิดลิงก์ Google Maps (10 จุด)</p>
+                        <p class="text-xs text-slate-400 mt-0.5">กดปุ่มสีส้ม (หรือกด Enter) เพื่อเปิดดูเส้นทางจากแหล่งวัสดุทั้ง 10 จุดทันที ใช้ได้ทั้งคอมฯ และมือถือ</p>
+                    </div>
+                </div>
+                <div class="bg-slate-950/60 border border-white/[0.08] p-3.5 rounded-xl flex gap-3">
+                    <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold text-xs flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
+                    <div class="space-y-2 w-full">
+                        <div>
+                            <p class="font-semibold text-white">พิมพ์เส้นทางทั้ง 10 จุด (PDF + Excel)</p>
+                            <p class="text-xs text-slate-400 mt-0.5">สำหรับ Windows: เปิดไฟล์ <code class="font-mono text-emerald-300">Transport_PDF_Helper.exe</code> ทิ้งไว้ (จุดไฟหน้าปุ่มจะเปลี่ยนเป็น<span class="text-emerald-400 font-semibold">สีเขียว</span>) แล้วกดปุ่มสีฟ้าเพื่อบันทึก PDF 10 หน้าคู่กับไฟล์ Excel (.csv)</p>
+                        </div>
+                        <a href="${downloadHref}" download="Transport_PDF_Helper.exe" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-sky-600/90 hover:bg-sky-500 text-white text-xs font-semibold transition-colors">
+                            <i class="fa-solid fa-download"></i> ดาวน์โหลด Transport_PDF_Helper.exe
+                        </a>
+                    </div>
+                </div>
+            </div>
+        `;
+        const footerHtml = `
+            <button onclick="closeModal()" type="button" class="px-4 py-2 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-500 rounded-lg transition-colors">เข้าใจแล้ว</button>
+        `;
+        openModal(title, bodyHtml, footerHtml, 'md');
+    }
+
+    function openPdfHelperSetupModal() {
+        const downloadHref = getPdfHelperDownloadHref();
+        const title = `<i class="fa-solid fa-file-pdf text-sky-400"></i> <span>เปิดใช้งานตัวช่วยพิมพ์ PDF</span>`;
+        const bodyHtml = `
+            <div class="space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <div class="bg-amber-500/10 border border-amber-500/25 text-amber-200 p-3.5 rounded-xl text-xs">
+                    ยังไม่พบโปรแกรมตัวช่วยพิมพ์ PDF ทำงานอยู่บนเครื่องนี้ (หรือยังไม่ได้เปิดทิ้งไว้)
+                </div>
+                <div class="bg-slate-950/60 border border-white/[0.08] p-4 rounded-xl space-y-2 text-xs">
+                    <p class="font-semibold text-white">วิธีใช้งาน (ไฟล์เดียว ไม่ต้องติดตั้ง Python):</p>
+                    <p>1. ดาวน์โหลดไฟล์ <code class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 font-mono">Transport_PDF_Helper.exe</code> (หรือเปิดจากในโฟลเดอร์โปรแกรม)</p>
+                    <p>2. ดับเบิลคลิกเปิดไฟล์ <code class="font-mono text-emerald-300">Transport_PDF_Helper.exe</code> ทิ้งไว้</p>
+                    <p>3. กดปุ่ม <strong>"ลองเชื่อมต่ออีกครั้ง"</strong> ด้านล่างเพื่อเริ่มพิมพ์ PDF</p>
+                    <p class="pt-1 text-slate-400">หมายเหตุ: เครื่องที่ไม่มี Python สามารถรันไฟล์นี้ได้ทันที โดยใช้ Microsoft Edge ที่มีใน Windows</p>
+                </div>
+                <div>
+                    <a href="${downloadHref}" download="Transport_PDF_Helper.exe" class="w-full px-4 py-2.5 rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 shadow-lg transition-colors">
+                        <i class="fa-solid fa-download"></i> ดาวน์โหลด Transport_PDF_Helper.exe (ไฟล์เดียว)
+                    </a>
+                </div>
+            </div>
+        `;
+        const footerHtml = `
+            <button onclick="closeModal()" type="button" class="px-4 py-2 text-xs text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">ปิด</button>
+            <button onclick="closeModal(); setTimeout(printAllRoutesToPdf, 320);" type="button" class="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg flex items-center gap-2">
+                <i class="fa-solid fa-rotate-right"></i> ลองเชื่อมต่ออีกครั้ง
+            </button>
+        `;
+        openModal(title, bodyHtml, footerHtml, 'md');
+    }
+
+    function openPdfProgressModal(total, outputDir) {
+        const title = `<i class="fa-solid fa-file-pdf text-sky-400"></i> <span>กำลังสร้างไฟล์ PDF รวมเส้นทาง (${total} จุด)</span>`;
+        const body = `
+            <div class="space-y-4 text-xs">
+                <div class="bg-slate-950/70 p-3.5 rounded-xl border border-white/[0.08]">
+                    <p class="text-slate-400">โฟลเดอร์ปลายทาง:</p>
+                    <p class="font-mono text-sky-300 font-semibold mt-1 break-all">${escapeHtml(outputDir)}</p>
+                </div>
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="pdfProgressStepText" class="text-slate-200 font-medium truncate">กำลังเริ่มต้น...</span>
+                        <span id="pdfProgressPercent" class="font-mono font-bold text-sky-300 text-sm flex-shrink-0">0%</span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-white/10">
+                        <div id="pdfProgressBar" class="h-full bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+                    </div>
+                    <p id="pdfProgressCount" class="text-slate-400 text-right font-mono">0 / ${total} จุด</p>
+                </div>
+            </div>
+        `;
+        const footer = `<span class="text-xs text-slate-400">กรุณารอสักครู่จนกว่าจะครบ 100%...</span>`;
+        openModal(title, body, footer, 'md');
+    }
+
+    function updatePdfProgressUI(job) {
+        const pct = Math.max(0, Math.min(100, Number(job.percent) || 0));
+        const bar = document.getElementById('pdfProgressBar');
+        const pctEl = document.getElementById('pdfProgressPercent');
+        const stepEl = document.getElementById('pdfProgressStepText');
+        const countEl = document.getElementById('pdfProgressCount');
+
+        if (bar) bar.style.width = `${pct}%`;
+        if (pctEl) pctEl.innerText = `${pct}%`;
+        if (countEl) countEl.innerText = `${job.completed || 0} / ${job.total || locations.length} จุด`;
+        if (stepEl) {
+            if (job.phase === 'merging') {
+                stepEl.innerText = job.currentName || 'กำลังรวมเป็นไฟล์ PDF เดียว...';
+            } else if (job.currentIndex) {
+                stepEl.innerText = `จุดที่ ${job.currentIndex}/${job.total}: ${job.currentName || ''}`;
+            } else {
+                stepEl.innerText = job.currentName || 'กำลังดำเนินการ...';
+            }
+        }
+    }
+
+    function showPdfCompletedModal(job) {
+        if (Array.isArray(job.summaryRows) && job.summaryRows.length > 0) {
+            lastDistanceReport = {
+                destination: job.destDisplay || resolveValidatedDestination() || '',
+                results: job.summaryRows.map(r => ({
+                    id: r.id,
+                    ok: Array.isArray(r.routes) && r.routes.length > 0,
+                    routes: (r.routes || []).map(rt => ({
+                        index: rt.index,
+                        summary: rt.text || '',
+                        distanceKm: rt.distanceKm,
+                        distanceMeters: Math.round((rt.distanceKm || 0) * 1000)
+                    }))
+                }))
+            };
+        }
+
+        const csvBlock = job.csvFile ? `
+            <div class="bg-sky-500/10 p-4 rounded-xl border border-sky-500/25">
+                <p class="text-sky-200 font-semibold">ไฟล์สรุปตาราง Excel (ตรงกับหน้า PDF 100%):</p>
+                <p class="font-mono text-white font-semibold mt-1.5 break-all">${escapeHtml(job.csvFile)}</p>
+            </div>
+        ` : '';
+
+        const title = `<i class="fa-solid fa-circle-check text-emerald-400"></i> <span>สร้างไฟล์ PDF &amp; Excel สำเร็จ (100%)</span>`;
+        const body = `
+            <div class="space-y-3 text-xs">
+                <div class="bg-slate-950/70 p-3.5 rounded-xl border border-white/[0.08]">
+                    <p class="text-slate-400">โฟลเดอร์ที่บันทึก:</p>
+                    <p class="font-mono text-emerald-300 font-semibold mt-1 break-all">${escapeHtml(job.outputDir)}</p>
+                </div>
+                <div class="bg-emerald-500/10 p-4 rounded-xl border border-emerald-500/25">
+                    <p class="text-emerald-200 font-semibold">ไฟล์รวมเส้นทางทั้งหมด (${job.total || locations.length} หน้า A4 แนวนอน):</p>
+                    <p class="font-mono text-white font-semibold mt-1.5 break-all">${escapeHtml(job.mergedFile)}</p>
+                </div>
+                ${csvBlock}
+            </div>
+        `;
+        const copyBtn = lastDistanceReport ? `
+            <button onclick="copyDistancesTsv()" type="button" class="px-3.5 py-2 rounded-lg bg-sky-600/90 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                <i class="fa-regular fa-copy"></i> คัดลอกตารางลง Google Sheets
+            </button>
+        ` : '';
+        const footer = `
+            ${copyBtn}
+            <button onclick="closeModal()" type="button" class="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg">ตกลง</button>
+        `;
+        openModal(title, body, footer, 'md');
+    }
+
+    async function printAllRoutesToPdf() {
+        const dest = resolveValidatedDestination();
+        if (!dest) return;
+
+        const isAlive = await updatePdfHelperStatusUI();
+        if (!isAlive) {
+            openPdfHelperSetupModal();
             return;
         }
 
-        // Open Link Manager Modal
-        openLinkManagerModal(`${coordinates.latitude},${coordinates.longitude}`);
+        setPrintPdfLoading(true);
+        showToast("กรุณาเลือกโฟลเดอร์สำหรับบันทึกไฟล์ PDF...", "success");
+        try {
+            const res = await fetch(`${PDF_HELPER_URL}/start-pdf-job`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    destination: dest,
+                    locations: locations.map(l => ({ id: l.id, name: l.name, lat: l.lat, lng: l.lng }))
+                })
+            });
+            const startData = await res.json();
+            if (startData && startData.cancelled) {
+                showToast("ยกเลิกการเลือกโฟลเดอร์แล้ว", "error");
+                return;
+            }
+            if (!res.ok || !startData || !startData.ok || !startData.jobId) {
+                throw new Error((startData && startData.error) || `HTTP ${res.status}`);
+            }
+
+            openPdfProgressModal(startData.total || locations.length, startData.outputDir);
+
+            // Poll live job progress until done or error
+            while (true) {
+                await new Promise(r => setTimeout(r, 450));
+                const statusRes = await fetch(`${PDF_HELPER_URL}/job-status?id=${encodeURIComponent(startData.jobId)}`);
+                const job = await statusRes.json();
+                if (!statusRes.ok || !job || !job.ok) {
+                    throw new Error((job && job.error) || "ไม่สามารถตรวจสอบสถานะการพิมพ์ได้");
+                }
+                updatePdfProgressUI(job);
+
+                if (job.status === "done") {
+                    showPdfCompletedModal(job);
+                    showToast("สร้างไฟล์ PDF รวมเส้นทางเรียบร้อยแล้ว", "success");
+                    break;
+                }
+                if (job.status === "error") {
+                    throw new Error(job.error || "เกิดข้อผิดพลาดระหว่างสร้าง PDF");
+                }
+            }
+        } catch (err) {
+            closeModal();
+            showToast(`พิมพ์ PDF ไม่สำเร็จ: ${err.message || err}`, "error");
+        } finally {
+            setPrintPdfLoading(false);
+        }
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
     }
 
     // 3. Link Manager Modal (The Fix for Popup Blockers)
     function openLinkManagerModal(destination) {
-        const title = `<i class="fa-solid fa-layer-group text-orange-500"></i> เตรียมเปิดเส้นทาง 12 จุด`;
+        const count = locations.length;
+        const title = `<i class="fa-solid fa-layer-group text-orange-500"></i> เตรียมเปิดเส้นทาง ${count} จุด`;
         
         let contentHtml = `
             <div class="space-y-4">
@@ -297,11 +883,11 @@
                 <div class="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
         `;
 
-        // Generate Links
-        locations.forEach(loc => {
-            const url = `https://www.google.com/maps/dir/?api=1&origin=${loc.lat},${loc.lng}&destination=${destination}&travelmode=driving`;
+        // Generate Links (standard Google Maps URL showing all available routes)
+        locations.forEach((loc) => {
+            const url = buildMapsDirectionUrl(loc.lat, loc.lng, destination);
             contentHtml += `
-                <a href="${url}" target="_blank" class="flex items-center justify-between p-3 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-blue-500/50 transition-all group">
+                <a href="${url}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-3 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-blue-500/50 transition-all group">
                     <div class="flex items-center gap-3 overflow-hidden">
                         <span class="text-xs font-mono text-slate-500 w-6">#${String(loc.id).padStart(2,'0')}</span>
                         <span class="text-sm text-slate-300 truncate group-hover:text-white">${loc.name}</span>
@@ -317,7 +903,7 @@
         const footerHtml = `
             <button onclick="closeModal()" class="px-4 py-2 text-sm text-slate-400 hover:text-white hover:bg-slate-800 rounded transition-colors">ยกเลิก</button>
             <button onclick="batchOpenLinks('${destination}')" class="px-4 py-2 text-sm font-bold text-white bg-orange-600 hover:bg-orange-500 rounded shadow-lg shadow-orange-900/20 flex items-center gap-2">
-                <i class="fa-solid fa-paper-plane"></i> เปิดทั้งหมด (12 Tabs)
+                <i class="fa-solid fa-paper-plane"></i> เปิดทั้งหมด (${count} Tabs)
             </button>
         `;
 
@@ -328,7 +914,7 @@
     function batchOpenLinks(destination) {
         let openedCount = 0;
         locations.forEach(loc => {
-            const url = `https://www.google.com/maps/dir/?api=1&origin=${loc.lat},${loc.lng}&destination=${destination}&travelmode=driving`;
+            const url = buildMapsDirectionUrl(loc.lat, loc.lng, destination);
             const openedWindow = window.open(url, '_blank');
             if (openedWindow) {
                 openedWindow.opener = null;
@@ -355,12 +941,19 @@
             if (groupLocs.length === 0) return;
 
             let groupHtml = `
-                <div class="rounded-2xl overflow-hidden border ${group.border} bg-slate-900 shadow-lg">
-                    <div class="px-5 py-3 border-b border-slate-800 ${group.bg} flex items-center gap-3">
-                        <i class="fa-solid ${group.icon} ${group.color}"></i>
-                        <h3 class="font-bold ${group.color}">${group.title}</h3>
+                <div class="glass-panel rounded-2xl overflow-hidden shadow-xl">
+                    <div class="px-5 py-3.5 border-b border-white/[0.06] ${group.bg} flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-8 h-8 rounded-lg bg-slate-950/60 border border-white/[0.08] flex items-center justify-center flex-shrink-0">
+                                <i class="fa-solid ${group.icon} ${group.color} text-sm"></i>
+                            </div>
+                            <h3 class="font-bold text-sm sm:text-base ${group.color} truncate">${group.title}</h3>
+                        </div>
+                        <span class="text-xs font-mono text-slate-400 bg-slate-950/50 px-2.5 py-0.5 rounded-full border border-white/[0.06] flex-shrink-0">
+                            ${groupLocs.length} แห่ง
+                        </span>
                     </div>
-                    <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3.5">
             `;
 
             groupLocs.forEach(loc => {
@@ -370,22 +963,35 @@
                 else if(loc.type.includes('Material')) iconClass = 'fa-cubes';
 
                 groupHtml += `
-                    <div class="site-card bg-slate-800 p-4 rounded-xl border border-slate-700 flex items-start justify-between group">
-                        <div class="flex-1 min-w-0 pr-4">
-                            <h4 class="font-bold text-slate-300 text-sm truncate group-hover:text-orange-400">${loc.name}</h4>
-                            <div class="flex items-center gap-2 mt-2">
-                                <span class="bg-slate-950 text-slate-500 text-[10px] px-1.5 py-0.5 rounded border border-slate-800 font-mono">
+                    <div class="site-card bg-slate-950/55 p-4 rounded-xl border border-white/[0.06] flex items-start justify-between gap-3 group">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-mono font-semibold text-slate-500 bg-slate-900 px-1.5 py-0.5 rounded border border-white/[0.05] flex-shrink-0">#${String(loc.id).padStart(2, '0')}</span>
+                                <h4 class="font-semibold text-slate-200 text-sm truncate group-hover:text-orange-300 transition-colors" title="${loc.name}">${loc.name}</h4>
+                            </div>
+                            <div class="flex items-center gap-2 mt-2.5">
+                                <span class="inline-flex items-center gap-1.5 bg-slate-900/90 text-slate-400 text-xs px-2 py-0.5 rounded-md border border-white/[0.06] font-mono">
+                                    <i class="fa-solid fa-location-crosshairs text-xs text-slate-500"></i>
                                     ${loc.lat.toFixed(6)}, ${loc.lng.toFixed(6)}
                                 </span>
                             </div>
                         </div>
-                        <i class="fa-solid ${iconClass} text-2xl text-slate-600 group-hover:text-orange-500"></i>
+                        <div class="w-10 h-10 rounded-xl bg-slate-900/80 border border-white/[0.06] flex items-center justify-center flex-shrink-0 group-hover:border-orange-500/30 group-hover:bg-orange-500/10 transition-colors">
+                            <i class="fa-solid ${iconClass} text-lg text-slate-500 group-hover:text-orange-400 transition-colors"></i>
+                        </div>
                     </div>
                 `;
             });
             fullHtml += groupHtml + `</div></div>`;
         });
         container.innerHTML = fullHtml;
+    }
+
+    function clearDestinationInput() {
+        const input = document.getElementById('destination');
+        input.value = '';
+        validateInputRealtime(input);
+        input.focus();
     }
 
     async function pasteFromClipboard() {
@@ -401,9 +1007,17 @@
 
     // --- Modal & Toast System Logic ---
 
-    function openModal(titleHtml, bodyHtml, footerHtml) {
+    function openModal(titleHtml, bodyHtml, footerHtml, size = 'md') {
         const overlay = document.getElementById('modalOverlay');
         const content = document.getElementById('modalContent');
+
+        if (modalCloseTimer) {
+            clearTimeout(modalCloseTimer);
+            modalCloseTimer = null;
+        }
+
+        content.classList.toggle('max-w-4xl', size === 'xl');
+        content.classList.toggle('max-w-lg', size !== 'xl');
         
         document.getElementById('modalTitle').innerHTML = titleHtml;
         document.getElementById('modalBody').innerHTML = bodyHtml;
@@ -426,23 +1040,30 @@
         content.classList.remove('scale-100');
         content.classList.add('scale-95');
 
-        setTimeout(() => {
+        if (modalCloseTimer) {
+            clearTimeout(modalCloseTimer);
+        }
+        modalCloseTimer = setTimeout(() => {
             overlay.classList.add('hidden');
+            modalCloseTimer = null;
         }, 300);
     }
 
     function showToast(message, type = "success") {
         const toast = document.getElementById('toast');
+        const titleEl = document.getElementById('toastTitle');
         const msgEl = document.getElementById('toastMessage');
         const icon = toast.querySelector('i');
 
         msgEl.innerText = message;
         
         if (type === "error") {
+            titleEl.innerText = "เกิดข้อผิดพลาด";
             toast.classList.remove('border-emerald-500');
             toast.classList.add('border-red-500');
             icon.className = "fa-solid fa-circle-exclamation text-red-400 text-xl";
         } else {
+            titleEl.innerText = "สำเร็จ";
             toast.classList.remove('border-red-500');
             toast.classList.add('border-emerald-500');
             icon.className = "fa-solid fa-circle-check text-emerald-400 text-xl";
@@ -450,8 +1071,12 @@
 
         toast.classList.remove('translate-y-20', 'opacity-0');
         
-        setTimeout(() => {
+        if (toastTimer) {
+            clearTimeout(toastTimer);
+        }
+        toastTimer = setTimeout(() => {
             toast.classList.add('translate-y-20', 'opacity-0');
+            toastTimer = null;
         }, 3000);
     }
 
