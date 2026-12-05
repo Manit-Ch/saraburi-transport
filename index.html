@@ -237,27 +237,31 @@
 
     // --- Core Functions ---
 
+    function extractCoordinates(value) {
+        const match = value.match(/(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+        if (!match) return null;
+
+        const latitude = Number(match[1]);
+        const longitude = Number(match[2]);
+        if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
+
+        return { latitude: match[1], longitude: match[2] };
+    }
+
     // 1. Smart Input Validation
     function validateInputRealtime(input) {
         const val = input.value;
         const status = document.getElementById('inputStatus');
-        
-        // Regex to find coordinates even inside messier text
-        const coordRegex = /(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/;
-        const match = val.match(coordRegex);
+        const coordinates = extractCoordinates(val);
 
-        if (match) {
-            status.innerHTML = `<span class="text-emerald-400"><i class="fa-solid fa-check"></i> พบพิกัด: ${match[1]}, ${match[2]}</span>`;
-            status.dataset.validLat = match[1];
-            status.dataset.validLng = match[2];
+        if (coordinates) {
+            status.innerHTML = `<span class="text-emerald-400"><i class="fa-solid fa-check"></i> พบพิกัด: ${coordinates.latitude}, ${coordinates.longitude}</span>`;
             input.classList.remove('text-red-400');
             input.classList.add('text-emerald-300');
         } else if (val.length > 5) {
             status.innerHTML = `<span class="text-red-400"><i class="fa-solid fa-xmark"></i> รูปแบบไม่ถูกต้อง</span>`;
             input.classList.add('text-red-400');
             input.classList.remove('text-emerald-300');
-            delete status.dataset.validLat;
-            delete status.dataset.validLng;
         } else {
             status.innerHTML = "รอรับข้อมูลพิกัด...";
             input.classList.remove('text-red-400', 'text-emerald-300');
@@ -266,27 +270,17 @@
 
     // 2. Main Logic: Initiate Opening
     function initiateRouteOpening() {
-        const status = document.getElementById('inputStatus');
-        
-        // Use extracted coords if smart validation passed, otherwise try raw value
-        let dest = "";
-        if (status.dataset.validLat && status.dataset.validLng) {
-            dest = `${status.dataset.validLat},${status.dataset.validLng}`;
-        } else {
-            const rawVal = document.getElementById('destination').value.trim();
-            // Try last ditch extraction
-            const match = rawVal.match(/(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
-            if(match) dest = `${match[1]},${match[2]}`;
-        }
+        const input = document.getElementById('destination');
+        const coordinates = extractCoordinates(input.value.trim());
 
-        if (!dest) {
+        if (!coordinates) {
             showToast("กรุณาระบุพิกัดปลายทางให้ถูกต้อง", "error");
-            document.getElementById('destination').focus();
+            input.focus();
             return;
         }
 
         // Open Link Manager Modal
-        openLinkManagerModal(dest);
+        openLinkManagerModal(`${coordinates.latitude},${coordinates.longitude}`);
     }
 
     // 3. Link Manager Modal (The Fix for Popup Blockers)
@@ -297,14 +291,14 @@
             <div class="space-y-4">
                 <div class="bg-slate-800/50 p-4 rounded-lg border border-slate-700">
                     <p class="text-sm text-slate-400">ปลายทาง: <span class="text-emerald-400 font-mono font-bold">${destination}</span></p>
-                    <p class="text-xs text-slate-500 mt-1">ระบบสร้างลิงก์เตรียมไว้แล้ว ท่านสามารถกดเปิดทั้งหมด หรือเลือกเปิดทีละรายการ</p>
+                    <p class="text-xs text-slate-500 mt-1">หากเบราว์เซอร์บล็อกบางแท็บ ท่านสามารถเปิดเส้นทางที่เหลือจากรายการทีละจุด</p>
                 </div>
                 
                 <div class="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
         `;
 
         // Generate Links
-        locations.forEach((loc, index) => {
+        locations.forEach(loc => {
             const url = `https://www.google.com/maps/dir/?api=1&origin=${loc.lat},${loc.lng}&destination=${destination}&travelmode=driving`;
             contentHtml += `
                 <a href="${url}" target="_blank" class="flex items-center justify-between p-3 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-blue-500/50 transition-all group">
@@ -332,15 +326,22 @@
 
     // 4. Batch Open Logic
     function batchOpenLinks(destination) {
-        closeModal();
-        showToast("กำลังเปิด 12 หน้าต่าง...", "success");
-        
-        locations.forEach((loc, idx) => {
+        let openedCount = 0;
+        locations.forEach(loc => {
             const url = `https://www.google.com/maps/dir/?api=1&origin=${loc.lat},${loc.lng}&destination=${destination}&travelmode=driving`;
-            setTimeout(() => {
-                window.open(url, '_blank');
-            }, idx * 150); // Slight delay to be gentle on browser
+            const openedWindow = window.open(url, '_blank');
+            if (openedWindow) {
+                openedWindow.opener = null;
+                openedCount++;
+            }
         });
+
+        if (openedCount === locations.length) {
+            closeModal();
+            showToast(`เปิดเส้นทางครบ ${openedCount} จุด`, "success");
+        } else {
+            showToast(`เบราว์เซอร์เปิดได้ ${openedCount} จาก ${locations.length} แท็บ โปรดเปิดรายการที่เหลือทีละจุด`, "error");
+        }
     }
 
     // --- UI Utilities ---
