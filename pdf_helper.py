@@ -166,65 +166,82 @@ def run_pdf_job(job_id: str, destination: str, locations: list[dict], output_dir
                 device_scale_factor=2,
                 locale="th-TH",
             )
-            page = context.new_page()
             pdf_page = context.new_page()
 
-            for idx, loc in enumerate(locations):
-                loc_id = int(loc["id"])
-                loc_name = str(loc["name"])
-                lat = loc["lat"]
-                lng = loc["lng"]
+            batch_size = 5
+            for batch_start in range(0, total, batch_size):
+                batch_locs = locations[batch_start:batch_start + batch_size]
+                batch_tabs = []
 
                 update_job(
                     job_id,
-                    currentIndex=idx + 1,
-                    currentName=loc_name,
+                    currentIndex=batch_start + 1,
+                    currentName=f"กำลังโหลดล่วงหน้า {len(batch_locs)} เส้นทาง...",
                     phase="capturing",
-                    percent=int((idx / total) * 90),
+                    percent=int((batch_start / total) * 90),
                 )
 
-                url = f"https://www.google.com/maps/dir/?api=1&origin={lat},{lng}&destination={dest_clean}&travelmode=driving&hl=th"
-                print(f"  -> [{idx + 1}/{total}] Rendering #{loc_id:02d} {loc_name}...")
+                # Step 1: Open & start loading all tabs in this batch concurrently
+                for offset, loc in enumerate(batch_locs):
+                    loc_id = int(loc["id"])
+                    loc_name = str(loc["name"])
+                    lat = loc["lat"]
+                    lng = loc["lng"]
+                    url = f"https://www.google.com/maps/dir/?api=1&origin={lat},{lng}&destination={dest_clean}&travelmode=driving&hl=th"
+                    print(f"  -> [{batch_start + offset + 1}/{total}] Preloading #{loc_id:02d} {loc_name}...")
+                    tab = context.new_page()
+                    tab.goto(url, wait_until="domcontentloaded", timeout=30000)
+                    batch_tabs.append((batch_start + offset, loc_id, loc_name, tab))
 
-                page.goto(url, wait_until="domcontentloaded", timeout=30000)
-                try:
-                    page.wait_for_function(
-                        "() => /กม\\.|km|นาที|min/.test(document.body.innerText)",
-                        timeout=15000,
+                # Step 2: Wait for route data, bring to front, extract distances, and screenshot each tab
+                for idx, loc_id, loc_name, tab in batch_tabs:
+                    update_job(
+                        job_id,
+                        currentIndex=idx + 1,
+                        currentName=loc_name,
+                        phase="capturing",
                     )
-                except Exception:
-                    pass
+                    try:
+                        tab.bring_to_front()
+                        try:
+                            tab.wait_for_function(
+                                "() => /กม\\.|km|นาที|min/.test(document.body.innerText)",
+                                timeout=15000,
+                            )
+                        except Exception:
+                            pass
 
-                # Wait for map tiles, route highlight, and fade-in animations to settle
-                try:
-                    page.wait_for_load_state("networkidle", timeout=8000)
-                except Exception:
-                    pass
-                page.mouse.move(10, 10)
-                page.wait_for_timeout(3500)
+                        tab.mouse.move(10, 10)
+                        tab.wait_for_timeout(800)
 
-                routes = extract_routes_from_page(page)
-                shortest_floored = (
-                    math.floor(min(r["distanceKm"] for r in routes))
-                    if routes
-                    else None
-                )
-                summary_rows.append({
-                    "id": loc_id,
-                    "name": loc_name,
-                    "routes": routes,
-                    "shortestFlooredKm": shortest_floored,
-                })
+                        routes = extract_routes_from_page(tab)
+                        if not routes:
+                            tab.wait_for_timeout(1800)
+                            routes = extract_routes_from_page(tab)
 
-                png_bytes = page.screenshot(type="png")
-                b64 = base64.b64encode(png_bytes).decode("ascii")
-                pages_data.append({"id": loc_id, "name": loc_name, "b64": b64})
+                        shortest_floored = (
+                            math.floor(min(r["distanceKm"] for r in routes))
+                            if routes
+                            else None
+                        )
+                        summary_rows.append({
+                            "id": loc_id,
+                            "name": loc_name,
+                            "routes": routes,
+                            "shortestFlooredKm": shortest_floored,
+                        })
 
-                update_job(
-                    job_id,
-                    completed=idx + 1,
-                    percent=int(((idx + 1) / total) * 90),
-                )
+                        png_bytes = tab.screenshot(type="png")
+                        b64 = base64.b64encode(png_bytes).decode("ascii")
+                        pages_data.append({"id": loc_id, "name": loc_name, "b64": b64})
+                    finally:
+                        tab.close()
+
+                    update_job(
+                        job_id,
+                        completed=idx + 1,
+                        percent=int(((idx + 1) / total) * 90),
+                    )
 
             update_job(job_id, phase="merging", currentName="กำลังรวมไฟล์ PDF และสร้างตาราง Excel...", percent=95)
 
@@ -279,7 +296,7 @@ class HelperHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/health":
-            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.2"})
+            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.3"})
             return
 
         if parsed.path == "/job-status":
@@ -380,7 +397,7 @@ def main():
         sys.exit(0)
 
     print("============================================================")
-    print("  Transport Distance PDF Helper v2.2 (Single PDF + Excel)")
+    print("  Transport Distance PDF Helper v2.3 (Single PDF + Excel)")
     print(f"  Listening on http://{HOST}:{PORT}")
     print("============================================================")
     try:
