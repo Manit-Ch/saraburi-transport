@@ -727,7 +727,7 @@
                         <span id="pdfProgressPercent" class="font-mono font-bold text-sky-300 text-sm flex-shrink-0">0%</span>
                     </div>
                     <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-white/10">
-                        <div id="pdfProgressBar" class="h-full bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+                        <div id="pdfProgressBar" class="h-full bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400 transition-all duration-150 ease-out" style="width: 0%;"></div>
                     </div>
                     <p id="pdfProgressCount" class="text-slate-400 text-right font-mono">0 / ${total} จุด</p>
                 </div>
@@ -735,18 +735,82 @@
         `;
         const footer = `<span class="text-xs text-slate-400">กรุณารอสักครู่จนกว่าจะครบ 100%...</span>`;
         openModal(title, body, footer, 'md');
+        startPdfProgressAnimation(total);
+    }
+
+    const pdfProgressAnim = {
+        timer: null,
+        total: 10,
+        realPct: 0,
+        displayPct: 0,
+        capPct: 8
+    };
+
+    function renderPdfProgressBar(pct) {
+        const clamped = Math.max(0, Math.min(100, pct));
+        const bar = document.getElementById('pdfProgressBar');
+        const pctEl = document.getElementById('pdfProgressPercent');
+        if (bar) bar.style.width = `${clamped.toFixed(1)}%`;
+        if (pctEl) pctEl.innerText = `${Math.floor(clamped)}%`;
+    }
+
+    function startPdfProgressAnimation(total) {
+        stopPdfProgressAnimation();
+        pdfProgressAnim.total = Math.max(1, Number(total) || locations.length);
+        pdfProgressAnim.realPct = 0;
+        pdfProgressAnim.displayPct = 0;
+        pdfProgressAnim.capPct = Math.max(5, Math.floor(90 / pdfProgressAnim.total) - 1);
+
+        pdfProgressAnim.timer = setInterval(() => {
+            const bar = document.getElementById('pdfProgressBar');
+            if (!bar) {
+                stopPdfProgressAnimation();
+                return;
+            }
+            const { realPct, capPct } = pdfProgressAnim;
+            if (pdfProgressAnim.displayPct < realPct) {
+                pdfProgressAnim.displayPct = Math.min(
+                    realPct,
+                    pdfProgressAnim.displayPct + Math.max(0.8, (realPct - pdfProgressAnim.displayPct) * 0.35)
+                );
+            } else if (pdfProgressAnim.displayPct < capPct) {
+                const remaining = capPct - pdfProgressAnim.displayPct;
+                const step = Math.max(0.06, Math.min(0.25, remaining * 0.04));
+                pdfProgressAnim.displayPct = Math.min(capPct, pdfProgressAnim.displayPct + step);
+            }
+            renderPdfProgressBar(pdfProgressAnim.displayPct);
+        }, 120);
+    }
+
+    function stopPdfProgressAnimation() {
+        if (pdfProgressAnim.timer) {
+            clearInterval(pdfProgressAnim.timer);
+            pdfProgressAnim.timer = null;
+        }
     }
 
     function updatePdfProgressUI(job) {
         const pct = Math.max(0, Math.min(100, Number(job.percent) || 0));
-        const bar = document.getElementById('pdfProgressBar');
-        const pctEl = document.getElementById('pdfProgressPercent');
+        const total = Math.max(1, Number(job.total) || pdfProgressAnim.total || locations.length);
+        const stepSpan = 90 / total;
+
+        pdfProgressAnim.total = total;
+        pdfProgressAnim.realPct = pct;
+        if (job.status === 'done' || pct >= 100) {
+            pdfProgressAnim.capPct = 100;
+            pdfProgressAnim.displayPct = 100;
+            stopPdfProgressAnimation();
+            renderPdfProgressBar(100);
+        } else if (job.phase === 'merging') {
+            pdfProgressAnim.capPct = 99;
+        } else {
+            pdfProgressAnim.capPct = Math.min(94, Math.max(pct + 1, Math.floor(pct + stepSpan - 1)));
+        }
+
         const stepEl = document.getElementById('pdfProgressStepText');
         const countEl = document.getElementById('pdfProgressCount');
 
-        if (bar) bar.style.width = `${pct}%`;
-        if (pctEl) pctEl.innerText = `${pct}%`;
-        if (countEl) countEl.innerText = `${job.completed || 0} / ${job.total || locations.length} จุด`;
+        if (countEl) countEl.innerText = `${job.completed || 0} / ${total} จุด`;
         if (stepEl) {
             if (job.phase === 'merging') {
                 stepEl.innerText = job.currentName || 'กำลังรวมเป็นไฟล์ PDF เดียว...';
@@ -860,9 +924,11 @@
                 }
             }
         } catch (err) {
+            stopPdfProgressAnimation();
             closeModal();
             showToast(`พิมพ์ PDF ไม่สำเร็จ: ${err.message || err}`, "error");
         } finally {
+            stopPdfProgressAnimation();
             setPrintPdfLoading(false);
         }
     }
