@@ -1,0 +1,18 @@
+# Python cache & build artifacts
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.spec
+
+# Large compiled executable (upload to GitHub Releases instead)
+*.exe
+
+# Generated outputs
+*.pdf
+*.csv
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/

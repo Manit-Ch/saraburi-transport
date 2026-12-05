@@ -1,0 +1,382 @@
+import base64
+import csv
+import json
+import math
+import os
+import re
+import socket
+import sys
+import threading
+import tkinter as tk
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from tkinter import filedialog
+from urllib.parse import parse_qs, urlparse
+from playwright.sync_api import sync_playwright
+
+if sys.stdout is None:
+    sys.stdout = open(os.devnull, "w", encoding="utf-8")
+if sys.stderr is None:
+    sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
+HOST = "127.0.0.1"
+PORT = 8787
+
+JOBS = {}
+JOBS_LOCK = threading.Lock()
+
+
+def sanitize_filename(name: str) -> str:
+    return re.sub(r'[\\/:*?"<>|]+', "_", name).strip()
+
+
+def pick_output_folder() -> str:
+    root = tk.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    folder = filedialog.askdirectory(title="เลือกโฟลเดอร์สำหรับบันทึกไฟล์ PDF และ Excel สรุประยะทาง")
+    root.destroy()
+    return folder or ""
+
+
+def format_coords6(coord_str: str) -> str:
+    parts = [p.strip() for p in str(coord_str).split(",")]
+    if len(parts) != 2:
+        return coord_str
+    try:
+        return f"{float(parts[0]):.6f}, {float(parts[1]):.6f}"
+    except ValueError:
+        return coord_str
+
+
+def extract_routes_from_page(page) -> list[dict]:
+    """Extract all displayed route distances (km) directly from Google Maps DOM."""
+    raw_trips = page.evaluate("""() => {
+        const seen = new Set();
+        const out = [];
+        for (const el of document.querySelectorAll('[data-trip-index]')) {
+            const idx = el.getAttribute('data-trip-index');
+            if (idx === null || seen.has(idx)) continue;
+            const txt = (el.innerText || '').replace(/\\s+/g, ' ').trim();
+            if (/(\\d+(?:\\.\\d+)?)\\s*(?:กม\\.|km|ม\\.|m\\b)/.test(txt)) {
+                seen.add(idx);
+                out.push({ idx: parseInt(idx, 10), text: txt });
+            }
+        }
+        return out.sort((a, b) => a.idx - b.idx);
+    }""")
+
+    routes = []
+    for item in raw_trips:
+        txt = item.get("text", "")
+        km_val = None
+        km_match = re.search(r'(\d+(?:,\d+)*(?:\.\d+)?)\s*(?:กม\.|km)', txt)
+        if km_match:
+            km_val = float(km_match.group(1).replace(",", ""))
+        else:
+            m_match = re.search(r'(\d+(?:,\d+)*(?:\.\d+)?)\s*(?:ม\.|m\b)', txt)
+            if m_match:
+                km_val = float(m_match.group(1).replace(",", "")) / 1000.0
+        if km_val is not None:
+            routes.append({
+                "index": len(routes) + 1,
+                "distanceKm": round(km_val, 2),
+                "text": txt,
+            })
+    return routes
+
+
+def write_summary_csv(csv_path: str, dest_display: str, summary_rows: list[dict]):
+    max_routes = max([len(r["routes"]) for r in summary_rows] + [1])
+    header = (
+        ["ลำดับ", "จุดเริ่มต้น / แหล่งวัสดุ"]
+        + [f"Route {i + 1} (กม.)" for i in range(max_routes)]
+        + ["ระยะทางที่สั้นที่สุด (กม.)"]
+    )
+
+    with open(csv_path, "w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["พิกัดปลายทาง", dest_display])
+        writer.writerow(header)
+        for row in summary_rows:
+            route_cols = []
+            for i in range(max_routes):
+                if i < len(row["routes"]):
+                    route_cols.append(f"{row['routes'][i]['distanceKm']:.2f}")
+                else:
+                    route_cols.append("")
+            shortest_str = str(row["shortestFlooredKm"]) if row["shortestFlooredKm"] is not None else "-"
+            writer.writerow([row["id"], row["name"], *route_cols, shortest_str])
+
+
+def build_a4_html(pages_data: list[dict], dest_display: str) -> str:
+    blocks = []
+    for idx, item in enumerate(pages_data):
+        break_css = "page-break-after: always;" if idx < len(pages_data) - 1 else ""
+        blocks.append(f"""
+            <div class="page" style="{break_css}">
+                <div class="hdr">
+                    <span>#{item['id']:02d} {item['name']}</span>
+                    <span>ปลายทาง: {dest_display}</span>
+                </div>
+                <img src="data:image/png;base64,{item['b64']}" />
+            </div>
+        """)
+    return f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    @page {{ size: A4 landscape; margin: 6mm; }}
+    html, body {{ margin: 0; padding: 0; background: #fff; font-family: 'Segoe UI', Tahoma, sans-serif; }}
+    .page {{ width: 100%; height: 196mm; display: flex; flex-direction: column; box-sizing: border-box; }}
+    .hdr {{ font-size: 12px; color: #0f172a; padding-bottom: 4px; display: flex; justify-content: space-between; font-weight: 700; }}
+    img {{ width: 100%; height: calc(100% - 22px); object-fit: contain; border: 1px solid #cbd5e1; }}
+</style>
+</head>
+<body>
+    {''.join(blocks)}
+</body>
+</html>"""
+
+
+def update_job(job_id: str, **kwargs):
+    with JOBS_LOCK:
+        if job_id in JOBS:
+            JOBS[job_id].update(kwargs)
+
+
+def run_pdf_job(job_id: str, destination: str, locations: list[dict], output_dir: str):
+    dest_clean = destination.replace(" ", "")
+    dest_display = format_coords6(destination)
+    dest_slug = dest_display.replace(", ", "_")
+    total = len(locations)
+    pages_data = []
+    summary_rows = []
+
+    try:
+        with sync_playwright() as p:
+            try:
+                browser = p.chromium.launch(headless=True, channel="msedge")
+            except Exception:
+                browser = p.chromium.launch(headless=True)
+
+            context = browser.new_context(
+                viewport={"width": 1414, "height": 1000},
+                device_scale_factor=2,
+                locale="th-TH",
+            )
+            page = context.new_page()
+            pdf_page = context.new_page()
+
+            for idx, loc in enumerate(locations):
+                loc_id = int(loc["id"])
+                loc_name = str(loc["name"])
+                lat = loc["lat"]
+                lng = loc["lng"]
+
+                update_job(
+                    job_id,
+                    currentIndex=idx + 1,
+                    currentName=loc_name,
+                    phase="capturing",
+                    percent=int((idx / total) * 90),
+                )
+
+                url = f"https://www.google.com/maps/dir/?api=1&origin={lat},{lng}&destination={dest_clean}&travelmode=driving&hl=th"
+                print(f"  -> [{idx + 1}/{total}] Rendering #{loc_id:02d} {loc_name}...")
+
+                page.goto(url, wait_until="domcontentloaded", timeout=30000)
+                try:
+                    page.wait_for_function(
+                        "() => /กม\\.|km|นาที|min/.test(document.body.innerText)",
+                        timeout=15000,
+                    )
+                except Exception:
+                    pass
+
+                # Wait for map tiles, route highlight, and fade-in animations to settle
+                try:
+                    page.wait_for_load_state("networkidle", timeout=8000)
+                except Exception:
+                    pass
+                page.mouse.move(10, 10)
+                page.wait_for_timeout(3500)
+
+                routes = extract_routes_from_page(page)
+                shortest_floored = (
+                    math.floor(min(r["distanceKm"] for r in routes))
+                    if routes
+                    else None
+                )
+                summary_rows.append({
+                    "id": loc_id,
+                    "name": loc_name,
+                    "routes": routes,
+                    "shortestFlooredKm": shortest_floored,
+                })
+
+                png_bytes = page.screenshot(type="png")
+                b64 = base64.b64encode(png_bytes).decode("ascii")
+                pages_data.append({"id": loc_id, "name": loc_name, "b64": b64})
+
+                update_job(
+                    job_id,
+                    completed=idx + 1,
+                    percent=int(((idx + 1) / total) * 90),
+                )
+
+            update_job(job_id, phase="merging", currentName="กำลังรวมไฟล์ PDF และสร้างตาราง Excel...", percent=95)
+
+            merged_name = sanitize_filename(f"รวมเส้นทางทั้งหมด_{total}_จุด_{dest_slug}.pdf")
+            merged_path = os.path.join(output_dir, merged_name)
+            pdf_page.set_content(build_a4_html(pages_data, dest_display))
+            pdf_page.pdf(path=merged_path, format="A4", landscape=True, print_background=True)
+
+            csv_name = sanitize_filename(f"สรุประยะทางจาก_PDF_{total}_จุด_{dest_slug}.csv")
+            csv_path = os.path.join(output_dir, csv_name)
+            write_summary_csv(csv_path, dest_display, summary_rows)
+
+            browser.close()
+
+        print(f"[PDF Helper] Done! PDF: {merged_path}, CSV: {csv_path}")
+        update_job(
+            job_id,
+            status="done",
+            phase="done",
+            percent=100,
+            mergedFile=merged_name,
+            csvFile=csv_name,
+            outputDir=output_dir,
+            destDisplay=dest_display,
+            summaryRows=summary_rows,
+        )
+    except Exception as exc:
+        print(f"[PDF Helper] Error: {exc}", file=sys.stderr)
+        update_job(job_id, status="error", phase="error", error=str(exc))
+
+
+class HelperHandler(BaseHTTPRequestHandler):
+    def _send_json(self, status_code: int, payload: dict):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status_code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        if parsed.path == "/health":
+            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.1"})
+            return
+
+        if parsed.path == "/job-status":
+            qs = parse_qs(parsed.query)
+            job_id = (qs.get("id") or [""])[0]
+            with JOBS_LOCK:
+                job = JOBS.get(job_id)
+                snapshot = dict(job) if job else None
+            if not snapshot:
+                self._send_json(404, {"ok": False, "error": "ไม่พบงานพิมพ์ PDF"})
+                return
+            self._send_json(200, {"ok": True, **snapshot})
+            return
+
+        self._send_json(404, {"ok": False, "error": "Not found"})
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        if parsed.path != "/start-pdf-job":
+            self._send_json(404, {"ok": False, "error": "Not found"})
+            return
+
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length).decode("utf-8")
+            data = json.loads(raw or "{}")
+
+            destination = str(data.get("destination", "")).strip()
+            locations = data.get("locations", [])
+            output_dir = str(data.get("outputDir", "")).strip()
+
+            if not destination or not isinstance(locations, list) or len(locations) == 0:
+                self._send_json(400, {"ok": False, "error": "ข้อมูลพิกัดปลายทางหรือรายการจุดไม่ถูกต้อง"})
+                return
+
+            if not output_dir:
+                output_dir = pick_output_folder()
+                if not output_dir:
+                    self._send_json(200, {"ok": False, "cancelled": True})
+                    return
+
+            os.makedirs(output_dir, exist_ok=True)
+            job_id = uuid.uuid4().hex[:12]
+            with JOBS_LOCK:
+                JOBS[job_id] = {
+                    "jobId": job_id,
+                    "status": "running",
+                    "phase": "starting",
+                    "completed": 0,
+                    "currentIndex": 0,
+                    "total": len(locations),
+                    "percent": 0,
+                    "currentName": "กำลังเตรียมเบราว์เซอร์...",
+                    "outputDir": output_dir,
+                    "mergedFile": "",
+                    "csvFile": "",
+                    "error": "",
+                }
+
+            print(f"[PDF Helper] Job {job_id}: Printing {len(locations)} routes to {output_dir}")
+            t = threading.Thread(target=run_pdf_job, args=(job_id, destination, locations, output_dir), daemon=True)
+            t.start()
+
+            self._send_json(200, {"ok": True, "jobId": job_id, "total": len(locations), "outputDir": output_dir})
+        except Exception as exc:
+            print(f"[PDF Helper] Error: {exc}", file=sys.stderr)
+            self._send_json(500, {"ok": False, "error": str(exc)})
+
+    def log_message(self, format, *args):
+        pass
+
+
+def is_port_in_use(host: str, port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.5)
+        return sock.connect_ex((host, port)) == 0
+
+
+def main():
+    if is_port_in_use(HOST, PORT):
+        # Already running in background; avoid duplicate instance error
+        sys.exit(0)
+
+    print("============================================================")
+    print("  Transport Distance PDF Helper v2.1 (Single PDF + Excel)")
+    print(f"  Listening on http://{HOST}:{PORT}")
+    print("============================================================")
+    try:
+        server = ThreadingHTTPServer((HOST, PORT), HelperHandler)
+    except OSError:
+        sys.exit(0)
+
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
