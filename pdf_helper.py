@@ -397,7 +397,7 @@ class HelperHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/health":
-            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.8", "port": ACTIVE_PORT})
+            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.9", "port": ACTIVE_PORT})
             return
 
         if parsed.path == "/job-status":
@@ -683,7 +683,7 @@ class HelperStatusWindow:
     def __init__(self, server: ThreadingHTTPServer, start_minimized: bool = False):
         self.server = server
         self.root = tk.Tk()
-        self.root.title("Transport PDF Helper v2.8")
+        self.root.title("Transport PDF Helper v2.9")
         self.root.configure(bg="#0b1120")
         self.root.resizable(False, False)
 
@@ -731,7 +731,7 @@ class HelperStatusWindow:
         title_col.pack(side="left", fill="x", expand=True)
         tk.Label(
             title_col,
-            text="Transport PDF Helper v2.8",
+            text="Transport PDF Helper v2.9",
             font=("Segoe UI", 13, "bold"),
             fg="#f8fafc",
             bg="#0b1120",
@@ -824,21 +824,6 @@ class HelperStatusWindow:
 
         tk.Button(
             btn_row,
-            text="ปิดโปรแกรม",
-            command=self.shutdown,
-            font=("Segoe UI", 9, "bold"),
-            fg="#fda4af",
-            bg="#3f1d2b",
-            activebackground="#881337",
-            activeforeground="#ffffff",
-            relief="flat",
-            padx=12,
-            pady=7,
-            cursor="hand2",
-        ).pack(side="right")
-
-        tk.Button(
-            btn_row,
             text="ซ่อนลง Tray",
             command=self.hide_to_tray,
             font=("Segoe UI", 9),
@@ -850,13 +835,13 @@ class HelperStatusWindow:
             padx=12,
             pady=7,
             cursor="hand2",
-        ).pack(side="right", padx=(0, 8))
+        ).pack(side="right")
 
         self.root.protocol("WM_DELETE_WINDOW", self.hide_to_tray)
 
         self.tray = Win32TrayIcon(
             ico_path=ico_path,
-            tooltip=f"Transport PDF Helper v2.8 ({HOST}:{ACTIVE_PORT})",
+            tooltip=f"Transport PDF Helper v2.9 ({HOST}:{ACTIVE_PORT})",
             on_show=self.focus,
             on_open_web=open_or_focus_web_app,
             on_exit=lambda: self.root.after(0, self.shutdown),
@@ -939,7 +924,7 @@ def main():
         sys.exit(1)
 
     print("============================================================")
-    print("  Transport Distance PDF Helper v2.8 (Single PDF + Excel)")
+    print("  Transport Distance PDF Helper v2.9 (Single PDF + Excel)")
     print(f"  Listening on http://{HOST}:{ACTIVE_PORT}")
     print("============================================================")
 
