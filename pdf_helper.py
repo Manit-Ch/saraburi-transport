@@ -1,5 +1,6 @@
 import base64
 import csv
+import ctypes
 import json
 import math
 import os
@@ -39,6 +40,44 @@ UI_APP = None
 def resource_path(rel_path: str) -> str:
     base_dir = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
     return os.path.join(base_dir, rel_path)
+
+
+def focus_existing_browser_window(title_keyword: str = "โปรแกรมช่วยเปิดระยะทางขนส่งวัสดุก่อสร้าง") -> bool:
+    """Bring an existing browser window with the app tab active to the foreground."""
+    if os.name != "nt":
+        return False
+    try:
+        user32 = ctypes.windll.user32
+        matched_hwnds = []
+
+        @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+        def _enum_cb(hwnd, _lparam):
+            if user32.IsWindowVisible(hwnd):
+                length = user32.GetWindowTextLengthW(hwnd)
+                if length > 0:
+                    buf = ctypes.create_unicode_buffer(length + 1)
+                    user32.GetWindowTextW(hwnd, buf, length + 1)
+                    if title_keyword in buf.value:
+                        matched_hwnds.append(hwnd)
+            return True
+
+        user32.EnumWindows(_enum_cb, 0)
+        if not matched_hwnds:
+            return False
+
+        hwnd = matched_hwnds[0]
+        if user32.IsIconic(hwnd):
+            user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+        user32.BringWindowToTop(hwnd)
+        user32.SetForegroundWindow(hwnd)
+        return True
+    except Exception:
+        return False
+
+
+def open_or_focus_web_app():
+    if not focus_existing_browser_window():
+        webbrowser.open(APP_WEB_URL)
 
 
 def sanitize_filename(name: str) -> str:
@@ -349,7 +388,7 @@ class HelperHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/health":
-            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.4"})
+            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.5"})
             return
 
         if parsed.path == "/job-status":
@@ -454,7 +493,7 @@ class HelperStatusWindow:
     def __init__(self, server: ThreadingHTTPServer):
         self.server = server
         self.root = tk.Tk()
-        self.root.title("Transport PDF Helper v2.4")
+        self.root.title("Transport PDF Helper v2.5")
         self.root.configure(bg="#0b1120")
         self.root.resizable(False, False)
 
@@ -496,7 +535,7 @@ class HelperStatusWindow:
         title_col.pack(side="left", fill="x", expand=True)
         tk.Label(
             title_col,
-            text="Transport PDF Helper v2.4",
+            text="Transport PDF Helper v2.5",
             font=("Segoe UI", 13, "bold"),
             fg="#f8fafc",
             bg="#0b1120",
@@ -574,8 +613,8 @@ class HelperStatusWindow:
 
         tk.Button(
             btn_row,
-            text="เปิดหน้าเว็บโปรแกรม",
-            command=lambda: webbrowser.open(APP_WEB_URL),
+            text="เปิด / กลับไปหน้าเว็บ",
+            command=open_or_focus_web_app,
             font=("Segoe UI", 9, "bold"),
             fg="#ffffff",
             bg="#0284c7",
@@ -668,7 +707,7 @@ def main():
         sys.exit(0)
 
     print("============================================================")
-    print("  Transport Distance PDF Helper v2.4 (Single PDF + Excel)")
+    print("  Transport Distance PDF Helper v2.5 (Single PDF + Excel)")
     print(f"  Listening on http://{HOST}:{PORT}")
     print("============================================================")
     try:
