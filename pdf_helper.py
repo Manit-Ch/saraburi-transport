@@ -2,6 +2,7 @@ import asyncio
 import base64
 import csv
 import ctypes
+from ctypes import wintypes
 import json
 import math
 import os
@@ -395,7 +396,7 @@ class HelperHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/health":
-            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.6"})
+            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.7"})
             return
 
         if parsed.path == "/job-status":
@@ -496,11 +497,185 @@ def is_port_in_use(host: str, port: int) -> bool:
         return sock.connect_ex((host, port)) == 0
 
 
+class Win32TrayIcon:
+    """Lightweight native Windows System Tray icon using ctypes (zero external dependencies)."""
+
+    WM_TRAYICON = 0x0400 + 20  # WM_USER + 20
+    WM_DESTROY = 0x0002
+    WM_LBUTTONUP = 0x0202
+    WM_LBUTTONDBLCLK = 0x0203
+    WM_RBUTTONUP = 0x0205
+    NIM_ADD = 0x00000000
+    NIM_DELETE = 0x00000002
+    NIF_MESSAGE = 0x00000001
+    NIF_ICON = 0x00000002
+    NIF_TIP = 0x00000004
+    IMAGE_ICON = 1
+    LR_LOADFROMFILE = 0x00000010
+    LR_DEFAULTSIZE = 0x00000040
+    MF_STRING = 0x00000000
+    MF_SEPARATOR = 0x00000800
+    TPM_LEFTALIGN = 0x0000
+    TPM_BOTTOMALIGN = 0x0020
+    TPM_RETURNCMD = 0x0100
+
+    def __init__(self, ico_path: str, tooltip: str, on_show, on_open_web, on_exit):
+        self.ico_path = ico_path
+        self.tooltip = tooltip[:127]
+        self.on_show = on_show
+        self.on_open_web = on_open_web
+        self.on_exit = on_exit
+        self.hwnd = None
+        self.hicon = None
+        self._thread = None
+        self._nid = None
+        self._wndproc_ref = None
+
+    def start(self):
+        if os.name != "nt":
+            return
+        self._thread = threading.Thread(target=self._run_loop, daemon=True)
+        self._thread.start()
+
+    def stop(self):
+        if os.name != "nt" or not self.hwnd:
+            return
+        try:
+            user32 = ctypes.windll.user32
+            user32.PostMessageW(self.hwnd, self.WM_DESTROY, 0, 0)
+        except Exception:
+            pass
+
+    def _run_loop(self):
+        try:
+            user32 = ctypes.windll.user32
+            shell32 = ctypes.windll.shell32
+            kernel32 = ctypes.windll.kernel32
+
+            LRESULT = ctypes.c_ssize_t
+            WPARAM = ctypes.c_size_t
+            LPARAM = ctypes.c_ssize_t
+            WNDPROC = ctypes.WINFUNCTYPE(LRESULT, wintypes.HWND, wintypes.UINT, WPARAM, LPARAM)
+
+            user32.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, WPARAM, LPARAM]
+            user32.DefWindowProcW.restype = LRESULT
+
+            class WNDCLASSW(ctypes.Structure):
+                _fields_ = [
+                    ("style", wintypes.UINT),
+                    ("lpfnWndProc", WNDPROC),
+                    ("cbClsExtra", ctypes.c_int),
+                    ("cbWndExtra", ctypes.c_int),
+                    ("hInstance", wintypes.HINSTANCE),
+                    ("hIcon", wintypes.HICON),
+                    ("hCursor", wintypes.HANDLE),
+                    ("hbrBackground", wintypes.HBRUSH),
+                    ("lpszMenuName", wintypes.LPCWSTR),
+                    ("lpszClassName", wintypes.LPCWSTR),
+                ]
+
+            class NOTIFYICONDATAW(ctypes.Structure):
+                _fields_ = [
+                    ("cbSize", wintypes.DWORD),
+                    ("hWnd", wintypes.HWND),
+                    ("uID", wintypes.UINT),
+                    ("uFlags", wintypes.UINT),
+                    ("uCallbackMessage", wintypes.UINT),
+                    ("hIcon", wintypes.HICON),
+                    ("szTip", wintypes.WCHAR * 128),
+                ]
+
+            def wnd_proc(hwnd, msg, wparam, lparam):
+                if msg == self.WM_TRAYICON:
+                    if lparam in (self.WM_LBUTTONUP, self.WM_LBUTTONDBLCLK):
+                        self.on_show()
+                    elif lparam == self.WM_RBUTTONUP:
+                        self._show_menu(user32, hwnd)
+                    return 0
+                if msg == self.WM_DESTROY:
+                    if self._nid is not None:
+                        shell32.Shell_NotifyIconW(self.NIM_DELETE, ctypes.byref(self._nid))
+                        self._nid = None
+                    user32.PostQuitMessage(0)
+                    return 0
+                return user32.DefWindowProcW(hwnd, msg, wparam, lparam)
+
+            self._wndproc_ref = WNDPROC(wnd_proc)
+            hinst = kernel32.GetModuleHandleW(None)
+            cls_name = f"TransportPDFHelperTray_{os.getpid()}"
+
+            wc = WNDCLASSW()
+            wc.lpfnWndProc = self._wndproc_ref
+            wc.hInstance = hinst
+            wc.lpszClassName = cls_name
+            user32.RegisterClassW(ctypes.byref(wc))
+
+            self.hwnd = user32.CreateWindowExW(
+                0, cls_name, cls_name, 0, 0, 0, 0, 0, None, None, hinst, None
+            )
+
+            if self.ico_path and os.path.exists(self.ico_path):
+                self.hicon = user32.LoadImageW(
+                    None, self.ico_path, self.IMAGE_ICON, 0, 0, self.LR_LOADFROMFILE | self.LR_DEFAULTSIZE
+                )
+            if not self.hicon:
+                self.hicon = user32.LoadIconW(None, 32512)  # IDI_APPLICATION
+
+            nid = NOTIFYICONDATAW()
+            nid.cbSize = ctypes.sizeof(NOTIFYICONDATAW)
+            nid.hWnd = self.hwnd
+            nid.uID = 1
+            nid.uFlags = self.NIF_MESSAGE | self.NIF_ICON | self.NIF_TIP
+            nid.uCallbackMessage = self.WM_TRAYICON
+            nid.hIcon = self.hicon
+            nid.szTip = self.tooltip
+            self._nid = nid
+            shell32.Shell_NotifyIconW(self.NIM_ADD, ctypes.byref(nid))
+
+            msg = wintypes.MSG()
+            while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+                user32.TranslateMessage(ctypes.byref(msg))
+                user32.DispatchMessageW(ctypes.byref(msg))
+        except Exception:
+            pass
+
+    def _show_menu(self, user32, hwnd):
+        hmenu = user32.CreatePopupMenu()
+        if not hmenu:
+            return
+        try:
+            user32.AppendMenuW(hmenu, self.MF_STRING, 1, "แสดงหน้าต่างสถานะ")
+            user32.AppendMenuW(hmenu, self.MF_STRING, 2, "เปิด / กลับไปหน้าเว็บ")
+            user32.AppendMenuW(hmenu, self.MF_SEPARATOR, 0, None)
+            user32.AppendMenuW(hmenu, self.MF_STRING, 3, "ปิดโปรแกรม")
+
+            pt = wintypes.POINT()
+            user32.GetCursorPos(ctypes.byref(pt))
+            user32.SetForegroundWindow(hwnd)
+            cmd = user32.TrackPopupMenu(
+                hmenu,
+                self.TPM_LEFTALIGN | self.TPM_BOTTOMALIGN | self.TPM_RETURNCMD,
+                pt.x,
+                pt.y,
+                0,
+                hwnd,
+                None,
+            )
+            if cmd == 1:
+                self.on_show()
+            elif cmd == 2:
+                self.on_open_web()
+            elif cmd == 3:
+                self.on_exit()
+        finally:
+            user32.DestroyMenu(hmenu)
+
+
 class HelperStatusWindow:
-    def __init__(self, server: ThreadingHTTPServer):
+    def __init__(self, server: ThreadingHTTPServer, start_minimized: bool = False):
         self.server = server
         self.root = tk.Tk()
-        self.root.title("Transport PDF Helper v2.6")
+        self.root.title("Transport PDF Helper v2.7")
         self.root.configure(bg="#0b1120")
         self.root.resizable(False, False)
 
@@ -548,7 +723,7 @@ class HelperStatusWindow:
         title_col.pack(side="left", fill="x", expand=True)
         tk.Label(
             title_col,
-            text="Transport PDF Helper v2.6",
+            text="Transport PDF Helper v2.7",
             font=("Segoe UI", 13, "bold"),
             fg="#f8fafc",
             bg="#0b1120",
@@ -656,8 +831,8 @@ class HelperStatusWindow:
 
         tk.Button(
             btn_row,
-            text="ย่อหน้าต่าง",
-            command=self.root.iconify,
+            text="ซ่อนลง Tray",
+            command=self.hide_to_tray,
             font=("Segoe UI", 9),
             fg="#cbd5e1",
             bg="#1e293b",
@@ -669,7 +844,25 @@ class HelperStatusWindow:
             cursor="hand2",
         ).pack(side="right", padx=(0, 8))
 
-        self.root.protocol("WM_DELETE_WINDOW", self.shutdown)
+        self.root.protocol("WM_DELETE_WINDOW", self.hide_to_tray)
+
+        self.tray = Win32TrayIcon(
+            ico_path=ico_path,
+            tooltip=f"Transport PDF Helper v2.7 ({HOST}:{PORT})",
+            on_show=self.focus,
+            on_open_web=open_or_focus_web_app,
+            on_exit=lambda: self.root.after(0, self.shutdown),
+        )
+        self.tray.start()
+
+        if start_minimized:
+            self.root.withdraw()
+
+    def hide_to_tray(self):
+        try:
+            self.root.withdraw()
+        except Exception:
+            pass
 
     def set_status(self, text: str, dot_color: str = "#34d399"):
         def _apply():
@@ -694,6 +887,11 @@ class HelperStatusWindow:
             pass
 
     def shutdown(self):
+        try:
+            if hasattr(self, "tray") and self.tray is not None:
+                self.tray.stop()
+        except Exception:
+            pass
         try:
             self.server.shutdown()
             self.server.server_close()
@@ -720,7 +918,7 @@ def main():
         sys.exit(0)
 
     print("============================================================")
-    print("  Transport Distance PDF Helper v2.6 (Single PDF + Excel)")
+    print("  Transport Distance PDF Helper v2.7 (Single PDF + Excel)")
     print(f"  Listening on http://{HOST}:{PORT}")
     print("============================================================")
     try:
@@ -739,7 +937,8 @@ def main():
     server_thread = threading.Thread(target=server.serve_forever, daemon=True)
     server_thread.start()
 
-    UI_APP = HelperStatusWindow(server)
+    start_minimized = "--minimized" in sys.argv
+    UI_APP = HelperStatusWindow(server, start_minimized=start_minimized)
     UI_APP.run()
 
 
