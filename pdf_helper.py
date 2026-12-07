@@ -8,11 +8,19 @@ import socket
 import sys
 import threading
 import tkinter as tk
+import urllib.request
 import uuid
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from tkinter import filedialog
 from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import sync_playwright
+
+try:
+    from PIL import Image, ImageTk
+except Exception:
+    Image = None
+    ImageTk = None
 
 if sys.stdout is None:
     sys.stdout = open(os.devnull, "w", encoding="utf-8")
@@ -21,9 +29,16 @@ if sys.stderr is None:
 
 HOST = "127.0.0.1"
 PORT = 8787
+APP_WEB_URL = "https://manit-ch.github.io/saraburi-transport/"
 
 JOBS = {}
 JOBS_LOCK = threading.Lock()
+UI_APP = None
+
+
+def resource_path(rel_path: str) -> str:
+    base_dir = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base_dir, rel_path)
 
 
 def sanitize_filename(name: str) -> str:
@@ -31,6 +46,26 @@ def sanitize_filename(name: str) -> str:
 
 
 def pick_output_folder() -> str:
+    if UI_APP is not None and UI_APP.root is not None:
+        done_evt = threading.Event()
+        result = {"folder": ""}
+
+        def _ask():
+            try:
+                UI_APP.root.attributes("-topmost", True)
+                folder = filedialog.askdirectory(
+                    parent=UI_APP.root,
+                    title="เลือกโฟลเดอร์สำหรับบันทึกไฟล์ PDF และ Excel สรุประยะทาง",
+                )
+                result["folder"] = folder or ""
+            finally:
+                UI_APP.root.attributes("-topmost", False)
+                done_evt.set()
+
+        UI_APP.root.after(0, _ask)
+        done_evt.wait()
+        return result["folder"]
+
     root = tk.Tk()
     root.withdraw()
     root.attributes("-topmost", True)
@@ -144,6 +179,24 @@ def update_job(job_id: str, **kwargs):
     with JOBS_LOCK:
         if job_id in JOBS:
             JOBS[job_id].update(kwargs)
+            snapshot = dict(JOBS[job_id])
+        else:
+            snapshot = None
+
+    if UI_APP is not None and snapshot is not None:
+        status = snapshot.get("status")
+        phase = snapshot.get("phase")
+        if status == "done":
+            UI_APP.set_status("สร้างไฟล์ PDF & Excel สำเร็จ! พร้อมรับคำสั่งถัดไป", "#34d399")
+        elif status == "error":
+            UI_APP.set_status("เกิดข้อผิดพลาดระหว่างสร้างไฟล์ (พร้อมรับคำสั่งใหม่)", "#fb7185")
+        elif phase == "merging":
+            UI_APP.set_status("กำลังรวมไฟล์ PDF 10 หน้า และสร้าง Excel (.csv)...", "#38bdf8")
+        elif snapshot.get("currentIndex"):
+            UI_APP.set_status(
+                f"กำลังสร้าง PDF: จุดที่ {snapshot['currentIndex']}/{snapshot.get('total', 10)} ({snapshot.get('percent', 0)}%)",
+                "#38bdf8",
+            )
 
 
 def run_pdf_job(job_id: str, destination: str, locations: list[dict], output_dir: str):
@@ -296,7 +349,7 @@ class HelperHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/health":
-            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.3"})
+            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.4"})
             return
 
         if parsed.path == "/job-status":
@@ -315,6 +368,12 @@ class HelperHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+        if parsed.path == "/focus":
+            if UI_APP is not None:
+                UI_APP.focus()
+            self._send_json(200, {"ok": True})
+            return
+
         if parsed.path == "/open-folder":
             try:
                 length = int(self.headers.get("Content-Length", "0"))
@@ -391,13 +450,225 @@ def is_port_in_use(host: str, port: int) -> bool:
         return sock.connect_ex((host, port)) == 0
 
 
+class HelperStatusWindow:
+    def __init__(self, server: ThreadingHTTPServer):
+        self.server = server
+        self.root = tk.Tk()
+        self.root.title("Transport PDF Helper v2.4")
+        self.root.configure(bg="#0b1120")
+        self.root.resizable(False, False)
+
+        width, height = 470, 340
+        screen_w = self.root.winfo_screenwidth()
+        screen_h = self.root.winfo_screenheight()
+        pos_x = max(0, (screen_w - width) // 2)
+        pos_y = max(0, (screen_h - height) // 2)
+        self.root.geometry(f"{width}x{height}+{pos_x}+{pos_y}")
+
+        ico_path = resource_path("Logo_SBPAO.ico")
+        if os.path.exists(ico_path):
+            try:
+                self.root.iconbitmap(ico_path)
+            except Exception:
+                pass
+
+        # Top orange accent bar
+        tk.Frame(self.root, bg="#f97316", height=4).pack(fill="x")
+
+        container = tk.Frame(self.root, bg="#0b1120", padx=22, pady=18)
+        container.pack(fill="both", expand=True)
+
+        # Header with SBPAO Logo
+        header = tk.Frame(container, bg="#0b1120")
+        header.pack(fill="x", pady=(0, 14))
+
+        self.logo_photo = None
+        png_path = resource_path("Logo_SBPAO.png")
+        if Image is not None and ImageTk is not None and os.path.exists(png_path):
+            try:
+                img = Image.open(png_path).convert("RGBA").resize((46, 46), Image.Resampling.LANCZOS)
+                self.logo_photo = ImageTk.PhotoImage(img)
+                tk.Label(header, image=self.logo_photo, bg="#0b1120").pack(side="left", padx=(0, 12))
+            except Exception:
+                pass
+
+        title_col = tk.Frame(header, bg="#0b1120")
+        title_col.pack(side="left", fill="x", expand=True)
+        tk.Label(
+            title_col,
+            text="Transport PDF Helper v2.4",
+            font=("Segoe UI", 13, "bold"),
+            fg="#f8fafc",
+            bg="#0b1120",
+            anchor="w",
+        ).pack(fill="x")
+        tk.Label(
+            title_col,
+            text="สำนักช่าง องค์การบริหารส่วนจังหวัดสระบุรี",
+            font=("Segoe UI", 9),
+            fg="#94a3b8",
+            bg="#0b1120",
+            anchor="w",
+        ).pack(fill="x", pady=(2, 0))
+
+        # Status card
+        status_card = tk.Frame(
+            container,
+            bg="#111827",
+            highlightbackground="#1e293b",
+            highlightthickness=1,
+            padx=14,
+            pady=12,
+        )
+        status_card.pack(fill="x", pady=(0, 12))
+
+        status_row = tk.Frame(status_card, bg="#111827")
+        status_row.pack(fill="x")
+        self.dot_canvas = tk.Canvas(status_row, width=12, height=12, bg="#111827", highlightthickness=0)
+        self.dot_canvas.pack(side="left", padx=(0, 8))
+        self.dot_oval = self.dot_canvas.create_oval(2, 2, 10, 10, fill="#34d399", outline="")
+
+        self.status_var = tk.StringVar(value=f"กำลังทำงานพร้อมรับคำสั่ง ({HOST}:{PORT})")
+        tk.Label(
+            status_row,
+            textvariable=self.status_var,
+            font=("Segoe UI", 9, "bold"),
+            fg="#e2e8f0",
+            bg="#111827",
+            anchor="w",
+        ).pack(side="left", fill="x", expand=True)
+
+        # Instruction box
+        guide_card = tk.Frame(
+            container,
+            bg="#0f172a",
+            highlightbackground="#1e293b",
+            highlightthickness=1,
+            padx=14,
+            pady=12,
+        )
+        guide_card.pack(fill="x", pady=(0, 16))
+        tk.Label(
+            guide_card,
+            text="วิธีใช้งาน",
+            font=("Segoe UI", 9, "bold"),
+            fg="#38bdf8",
+            bg="#0f172a",
+            anchor="w",
+        ).pack(fill="x")
+        tk.Label(
+            guide_card,
+            text="1. เปิดหน้าเว็บโปรแกรมบนเบราว์เซอร์ (Chrome / Edge)\n"
+                 "2. วางพิกัดปลายทาง แล้วกดปุ่ม \"พิมพ์เส้นทางทั้ง 10 จุด (PDF)\"\n"
+                 "3. เปิดหน้าต่างนี้ทิ้งไว้ (หรือย่อลง Taskbar) ขณะใช้งาน",
+            font=("Segoe UI", 9),
+            fg="#cbd5e1",
+            bg="#0f172a",
+            justify="left",
+            anchor="w",
+        ).pack(fill="x", pady=(4, 0))
+
+        # Action buttons
+        btn_row = tk.Frame(container, bg="#0b1120")
+        btn_row.pack(fill="x", side="bottom")
+
+        tk.Button(
+            btn_row,
+            text="เปิดหน้าเว็บโปรแกรม",
+            command=lambda: webbrowser.open(APP_WEB_URL),
+            font=("Segoe UI", 9, "bold"),
+            fg="#ffffff",
+            bg="#0284c7",
+            activebackground="#0ea5e9",
+            activeforeground="#ffffff",
+            relief="flat",
+            padx=14,
+            pady=7,
+            cursor="hand2",
+        ).pack(side="left")
+
+        tk.Button(
+            btn_row,
+            text="ปิดโปรแกรม",
+            command=self.shutdown,
+            font=("Segoe UI", 9, "bold"),
+            fg="#fda4af",
+            bg="#3f1d2b",
+            activebackground="#881337",
+            activeforeground="#ffffff",
+            relief="flat",
+            padx=12,
+            pady=7,
+            cursor="hand2",
+        ).pack(side="right")
+
+        tk.Button(
+            btn_row,
+            text="ย่อหน้าต่าง",
+            command=self.root.iconify,
+            font=("Segoe UI", 9),
+            fg="#cbd5e1",
+            bg="#1e293b",
+            activebackground="#334155",
+            activeforeground="#ffffff",
+            relief="flat",
+            padx=12,
+            pady=7,
+            cursor="hand2",
+        ).pack(side="right", padx=(0, 8))
+
+        self.root.protocol("WM_DELETE_WINDOW", self.shutdown)
+
+    def set_status(self, text: str, dot_color: str = "#34d399"):
+        def _apply():
+            self.status_var.set(text)
+            self.dot_canvas.itemconfig(self.dot_oval, fill=dot_color)
+
+        try:
+            self.root.after(0, _apply)
+        except Exception:
+            pass
+
+    def focus(self):
+        def _bring():
+            self.root.deiconify()
+            self.root.lift()
+            self.root.attributes("-topmost", True)
+            self.root.after(200, lambda: self.root.attributes("-topmost", False))
+
+        try:
+            self.root.after(0, _bring)
+        except Exception:
+            pass
+
+    def shutdown(self):
+        try:
+            self.server.shutdown()
+            self.server.server_close()
+        except Exception:
+            pass
+        try:
+            self.root.destroy()
+        except Exception:
+            pass
+
+    def run(self):
+        self.root.mainloop()
+
+
 def main():
+    global UI_APP
     if is_port_in_use(HOST, PORT):
-        # Already running in background; avoid duplicate instance error
+        # Focus existing instance window if already running
+        try:
+            req = urllib.request.Request(f"http://{HOST}:{PORT}/focus", data=b"{}", method="POST")
+            urllib.request.urlopen(req, timeout=1)
+        except Exception:
+            pass
         sys.exit(0)
 
     print("============================================================")
-    print("  Transport Distance PDF Helper v2.3 (Single PDF + Excel)")
+    print("  Transport Distance PDF Helper v2.4 (Single PDF + Excel)")
     print(f"  Listening on http://{HOST}:{PORT}")
     print("============================================================")
     try:
@@ -405,11 +676,19 @@ def main():
     except OSError:
         sys.exit(0)
 
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        print("\nStopped.")
-        server.server_close()
+    if "--headless" in sys.argv:
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            print("\nStopped.")
+            server.server_close()
+        return
+
+    server_thread = threading.Thread(target=server.serve_forever, daemon=True)
+    server_thread.start()
+
+    UI_APP = HelperStatusWindow(server)
+    UI_APP.run()
 
 
 if __name__ == "__main__":
