@@ -335,7 +335,8 @@
     ];
 
     // --- Configuration ---
-    const PDF_HELPER_URL = "http://127.0.0.1:8787";
+    const PDF_HELPER_PORTS = [8787, 18787, 28787, 38787];
+    let activePdfHelperUrl = "http://127.0.0.1:8787";
 
     const CONFIG = {
         appTitle: "Opening Routes",
@@ -616,18 +617,41 @@
         }
     }
 
-    async function checkPdfHelperHealth() {
+    async function probePdfHelperPort(baseUrl, timeoutMs = 800) {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 1800);
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
-            const res = await fetch(`${PDF_HELPER_URL}/health`, { method: "GET", signal: controller.signal });
+            const res = await fetch(`${baseUrl}/health`, { method: "GET", signal: controller.signal });
             if (!res.ok) return false;
             const data = await res.json();
-            return Boolean(data && data.ok);
+            return Boolean(data && data.ok && data.service === "transport-pdf-helper");
         } catch (err) {
             return false;
         } finally {
             clearTimeout(timer);
+        }
+    }
+
+    async function checkPdfHelperHealth() {
+        if (await probePdfHelperPort(activePdfHelperUrl, 900)) {
+            return true;
+        }
+        const candidates = PDF_HELPER_PORTS
+            .map(port => `http://127.0.0.1:${port}`)
+            .filter(url => url !== activePdfHelperUrl);
+
+        try {
+            const foundUrl = await Promise.any(
+                candidates.map(async (url) => {
+                    const ok = await probePdfHelperPort(url, 900);
+                    if (!ok) throw new Error("not ready");
+                    return url;
+                })
+            );
+            activePdfHelperUrl = foundUrl;
+            return true;
+        } catch (err) {
+            return false;
         }
     }
 
@@ -836,7 +860,7 @@
             return;
         }
         try {
-            const res = await fetch(`${PDF_HELPER_URL}/open-folder`, {
+            const res = await fetch(`${activePdfHelperUrl}/open-folder`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ outputDir: lastPdfOutputDir })
@@ -924,7 +948,7 @@
         setPrintPdfLoading(true);
         showToast("กรุณาเลือกโฟลเดอร์สำหรับบันทึกไฟล์ PDF...", "success");
         try {
-            const res = await fetch(`${PDF_HELPER_URL}/start-pdf-job`, {
+            const res = await fetch(`${activePdfHelperUrl}/start-pdf-job`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -946,7 +970,7 @@
             // Poll live job progress until done or error
             while (true) {
                 await new Promise(r => setTimeout(r, 450));
-                const statusRes = await fetch(`${PDF_HELPER_URL}/job-status?id=${encodeURIComponent(startData.jobId)}`);
+                const statusRes = await fetch(`${activePdfHelperUrl}/job-status?id=${encodeURIComponent(startData.jobId)}`);
                 const job = await statusRes.json();
                 if (!statusRes.ok || !job || !job.ok) {
                     throw new Error((job && job.error) || "ไม่สามารถตรวจสอบสถานะการพิมพ์ได้");

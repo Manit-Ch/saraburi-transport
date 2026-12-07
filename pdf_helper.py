@@ -25,7 +25,8 @@ if sys.stderr is None:
     sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
 HOST = "127.0.0.1"
-PORT = 8787
+HELPER_PORTS = [8787, 18787, 28787, 38787]
+ACTIVE_PORT = HELPER_PORTS[0]
 APP_WEB_URL = "https://manit-ch.github.io/saraburi-transport/"
 
 JOBS = {}
@@ -396,7 +397,7 @@ class HelperHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/health":
-            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.7"})
+            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.8", "port": ACTIVE_PORT})
             return
 
         if parsed.path == "/job-status":
@@ -491,10 +492,17 @@ class HelperHandler(BaseHTTPRequestHandler):
         pass
 
 
-def is_port_in_use(host: str, port: int) -> bool:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.settimeout(0.5)
-        return sock.connect_ex((host, port)) == 0
+def find_existing_helper_port() -> int | None:
+    """Return port if another instance of transport-pdf-helper is already running."""
+    for port in HELPER_PORTS:
+        try:
+            with urllib.request.urlopen(f"http://{HOST}:{port}/health", timeout=0.35) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                if data.get("ok") and data.get("service") == "transport-pdf-helper":
+                    return port
+        except Exception:
+            continue
+    return None
 
 
 class Win32TrayIcon:
@@ -675,7 +683,7 @@ class HelperStatusWindow:
     def __init__(self, server: ThreadingHTTPServer, start_minimized: bool = False):
         self.server = server
         self.root = tk.Tk()
-        self.root.title("Transport PDF Helper v2.7")
+        self.root.title("Transport PDF Helper v2.8")
         self.root.configure(bg="#0b1120")
         self.root.resizable(False, False)
 
@@ -723,7 +731,7 @@ class HelperStatusWindow:
         title_col.pack(side="left", fill="x", expand=True)
         tk.Label(
             title_col,
-            text="Transport PDF Helper v2.7",
+            text="Transport PDF Helper v2.8",
             font=("Segoe UI", 13, "bold"),
             fg="#f8fafc",
             bg="#0b1120",
@@ -755,7 +763,7 @@ class HelperStatusWindow:
         self.dot_canvas.pack(side="left", padx=(0, 8))
         self.dot_oval = self.dot_canvas.create_oval(2, 2, 10, 10, fill="#34d399", outline="")
 
-        self.status_var = tk.StringVar(value=f"กำลังทำงานพร้อมรับคำสั่ง ({HOST}:{PORT})")
+        self.status_var = tk.StringVar(value=f"กำลังทำงานพร้อมรับคำสั่ง ({HOST}:{ACTIVE_PORT})")
         tk.Label(
             status_row,
             textvariable=self.status_var,
@@ -848,7 +856,7 @@ class HelperStatusWindow:
 
         self.tray = Win32TrayIcon(
             ico_path=ico_path,
-            tooltip=f"Transport PDF Helper v2.7 ({HOST}:{PORT})",
+            tooltip=f"Transport PDF Helper v2.8 ({HOST}:{ACTIVE_PORT})",
             on_show=self.focus,
             on_open_web=open_or_focus_web_app,
             on_exit=lambda: self.root.after(0, self.shutdown),
@@ -907,24 +915,33 @@ class HelperStatusWindow:
 
 
 def main():
-    global UI_APP
-    if is_port_in_use(HOST, PORT):
+    global UI_APP, ACTIVE_PORT
+    existing_port = find_existing_helper_port()
+    if existing_port is not None:
         # Focus existing instance window if already running
         try:
-            req = urllib.request.Request(f"http://{HOST}:{PORT}/focus", data=b"{}", method="POST")
+            req = urllib.request.Request(f"http://{HOST}:{existing_port}/focus", data=b"{}", method="POST")
             urllib.request.urlopen(req, timeout=1)
         except Exception:
             pass
         sys.exit(0)
 
+    server = None
+    for port in HELPER_PORTS:
+        try:
+            server = ThreadingHTTPServer((HOST, port), HelperHandler)
+            ACTIVE_PORT = port
+            break
+        except OSError:
+            continue
+
+    if server is None:
+        sys.exit(1)
+
     print("============================================================")
-    print("  Transport Distance PDF Helper v2.7 (Single PDF + Excel)")
-    print(f"  Listening on http://{HOST}:{PORT}")
+    print("  Transport Distance PDF Helper v2.8 (Single PDF + Excel)")
+    print(f"  Listening on http://{HOST}:{ACTIVE_PORT}")
     print("============================================================")
-    try:
-        server = ThreadingHTTPServer((HOST, PORT), HelperHandler)
-    except OSError:
-        sys.exit(0)
 
     if "--headless" in sys.argv:
         try:
