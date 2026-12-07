@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import csv
 import ctypes
@@ -15,13 +16,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from tkinter import filedialog
 from urllib.parse import parse_qs, urlparse
-from playwright.sync_api import sync_playwright
-
-try:
-    from PIL import Image, ImageTk
-except Exception:
-    Image = None
-    ImageTk = None
+from playwright.async_api import async_playwright
 
 if sys.stdout is None:
     sys.stdout = open(os.devnull, "w", encoding="utf-8")
@@ -123,9 +118,9 @@ def format_coords6(coord_str: str) -> str:
         return coord_str
 
 
-def extract_routes_from_page(page) -> list[dict]:
+async def extract_routes_from_page(page) -> list[dict]:
     """Extract all displayed route distances (km) directly from Google Maps DOM."""
-    raw_trips = page.evaluate("""() => {
+    raw_trips = await page.evaluate("""() => {
         const seen = new Set();
         const out = [];
         for (const el of document.querySelectorAll('[data-trip-index]')) {
@@ -238,7 +233,26 @@ def update_job(job_id: str, **kwargs):
             )
 
 
-def run_pdf_job(job_id: str, destination: str, locations: list[dict], output_dir: str):
+async def _preload_and_wait_tab(context, loc: dict, dest_clean: str, idx: int, total: int):
+    loc_id = int(loc["id"])
+    loc_name = str(loc["name"])
+    lat = loc["lat"]
+    lng = loc["lng"]
+    url = f"https://www.google.com/maps/dir/?api=1&origin={lat},{lng}&destination={dest_clean}&travelmode=driving&hl=th"
+    print(f"  -> [{idx + 1}/{total}] Preloading #{loc_id:02d} {loc_name}...")
+    tab = await context.new_page()
+    await tab.goto(url, wait_until="domcontentloaded", timeout=30000)
+    try:
+        await tab.wait_for_function(
+            "() => /กม\\.|km|นาที|min/.test(document.body.innerText)",
+            timeout=15000,
+        )
+    except Exception:
+        pass
+    return idx, loc_id, loc_name, tab
+
+
+async def _run_pdf_job_async(job_id: str, destination: str, locations: list[dict], output_dir: str):
     dest_clean = destination.replace(" ", "")
     dest_display = format_coords6(destination)
     dest_slug = dest_display.replace(", ", "_")
@@ -246,107 +260,100 @@ def run_pdf_job(job_id: str, destination: str, locations: list[dict], output_dir
     pages_data = []
     summary_rows = []
 
-    try:
-        with sync_playwright() as p:
-            try:
-                browser = p.chromium.launch(headless=True, channel="msedge")
-            except Exception:
-                browser = p.chromium.launch(headless=True)
+    async with async_playwright() as p:
+        try:
+            browser = await p.chromium.launch(headless=True, channel="msedge")
+        except Exception:
+            browser = await p.chromium.launch(headless=True)
 
-            context = browser.new_context(
-                viewport={"width": 1414, "height": 1000},
-                device_scale_factor=2,
-                locale="th-TH",
+        context = await browser.new_context(
+            viewport={"width": 1414, "height": 1000},
+            device_scale_factor=2,
+            locale="th-TH",
+        )
+        pdf_page = await context.new_page()
+
+        batch_size = 5
+        for batch_start in range(0, total, batch_size):
+            batch_locs = locations[batch_start:batch_start + batch_size]
+
+            update_job(
+                job_id,
+                currentIndex=batch_start + 1,
+                currentName=f"กำลังโหลดล่วงหน้า {len(batch_locs)} เส้นทาง...",
+                phase="capturing",
+                percent=int((batch_start / total) * 90),
             )
-            pdf_page = context.new_page()
 
-            batch_size = 5
-            for batch_start in range(0, total, batch_size):
-                batch_locs = locations[batch_start:batch_start + batch_size]
-                batch_tabs = []
+            # Step 1: Open, navigate, and wait for route text across all tabs in parallel
+            batch_tabs = await asyncio.gather(*[
+                _preload_and_wait_tab(context, loc, dest_clean, batch_start + offset, total)
+                for offset, loc in enumerate(batch_locs)
+            ])
+
+            # Step 2: Bring each ready tab to front, extract distances, and capture screenshot
+            for idx, loc_id, loc_name, tab in batch_tabs:
+                update_job(
+                    job_id,
+                    currentIndex=idx + 1,
+                    currentName=loc_name,
+                    phase="capturing",
+                )
+                try:
+                    await tab.bring_to_front()
+                    await tab.mouse.move(10, 10)
+                    await tab.wait_for_timeout(600)
+
+                    routes = await extract_routes_from_page(tab)
+                    if not routes:
+                        await tab.wait_for_timeout(1600)
+                        routes = await extract_routes_from_page(tab)
+
+                    shortest_floored = (
+                        math.floor(min(r["distanceKm"] for r in routes))
+                        if routes
+                        else None
+                    )
+                    summary_rows.append({
+                        "id": loc_id,
+                        "name": loc_name,
+                        "routes": routes,
+                        "shortestFlooredKm": shortest_floored,
+                    })
+
+                    png_bytes = await tab.screenshot(type="png")
+                    b64 = base64.b64encode(png_bytes).decode("ascii")
+                    pages_data.append({"id": loc_id, "name": loc_name, "b64": b64})
+                finally:
+                    await tab.close()
 
                 update_job(
                     job_id,
-                    currentIndex=batch_start + 1,
-                    currentName=f"กำลังโหลดล่วงหน้า {len(batch_locs)} เส้นทาง...",
-                    phase="capturing",
-                    percent=int((batch_start / total) * 90),
+                    completed=idx + 1,
+                    percent=int(((idx + 1) / total) * 90),
                 )
 
-                # Step 1: Open & start loading all tabs in this batch concurrently
-                for offset, loc in enumerate(batch_locs):
-                    loc_id = int(loc["id"])
-                    loc_name = str(loc["name"])
-                    lat = loc["lat"]
-                    lng = loc["lng"]
-                    url = f"https://www.google.com/maps/dir/?api=1&origin={lat},{lng}&destination={dest_clean}&travelmode=driving&hl=th"
-                    print(f"  -> [{batch_start + offset + 1}/{total}] Preloading #{loc_id:02d} {loc_name}...")
-                    tab = context.new_page()
-                    tab.goto(url, wait_until="domcontentloaded", timeout=30000)
-                    batch_tabs.append((batch_start + offset, loc_id, loc_name, tab))
+        update_job(job_id, phase="merging", currentName="กำลังรวมไฟล์ PDF และสร้างตาราง Excel...", percent=95)
 
-                # Step 2: Wait for route data, bring to front, extract distances, and screenshot each tab
-                for idx, loc_id, loc_name, tab in batch_tabs:
-                    update_job(
-                        job_id,
-                        currentIndex=idx + 1,
-                        currentName=loc_name,
-                        phase="capturing",
-                    )
-                    try:
-                        tab.bring_to_front()
-                        try:
-                            tab.wait_for_function(
-                                "() => /กม\\.|km|นาที|min/.test(document.body.innerText)",
-                                timeout=15000,
-                            )
-                        except Exception:
-                            pass
+        merged_name = sanitize_filename(f"รวมเส้นทางทั้งหมด_{total}_จุด_{dest_slug}.pdf")
+        merged_path = os.path.join(output_dir, merged_name)
+        await pdf_page.set_content(build_a4_html(pages_data, dest_display))
+        await pdf_page.pdf(path=merged_path, format="A4", landscape=True, print_background=True)
 
-                        tab.mouse.move(10, 10)
-                        tab.wait_for_timeout(800)
+        csv_name = sanitize_filename(f"สรุประยะทางจาก_PDF_{total}_จุด_{dest_slug}.csv")
+        csv_path = os.path.join(output_dir, csv_name)
+        write_summary_csv(csv_path, dest_display, summary_rows)
 
-                        routes = extract_routes_from_page(tab)
-                        if not routes:
-                            tab.wait_for_timeout(1800)
-                            routes = extract_routes_from_page(tab)
+        await browser.close()
 
-                        shortest_floored = (
-                            math.floor(min(r["distanceKm"] for r in routes))
-                            if routes
-                            else None
-                        )
-                        summary_rows.append({
-                            "id": loc_id,
-                            "name": loc_name,
-                            "routes": routes,
-                            "shortestFlooredKm": shortest_floored,
-                        })
+    return merged_name, merged_path, csv_name, csv_path, dest_display, summary_rows
 
-                        png_bytes = tab.screenshot(type="png")
-                        b64 = base64.b64encode(png_bytes).decode("ascii")
-                        pages_data.append({"id": loc_id, "name": loc_name, "b64": b64})
-                    finally:
-                        tab.close()
 
-                    update_job(
-                        job_id,
-                        completed=idx + 1,
-                        percent=int(((idx + 1) / total) * 90),
-                    )
-
-            update_job(job_id, phase="merging", currentName="กำลังรวมไฟล์ PDF และสร้างตาราง Excel...", percent=95)
-
-            merged_name = sanitize_filename(f"รวมเส้นทางทั้งหมด_{total}_จุด_{dest_slug}.pdf")
-            merged_path = os.path.join(output_dir, merged_name)
-            pdf_page.set_content(build_a4_html(pages_data, dest_display))
-            pdf_page.pdf(path=merged_path, format="A4", landscape=True, print_background=True)
-
-            csv_name = sanitize_filename(f"สรุประยะทางจาก_PDF_{total}_จุด_{dest_slug}.csv")
-            csv_path = os.path.join(output_dir, csv_name)
-            write_summary_csv(csv_path, dest_display, summary_rows)
-
-            browser.close()
+def run_pdf_job(job_id: str, destination: str, locations: list[dict], output_dir: str):
+    try:
+        merged_name, merged_path, csv_name, csv_path, dest_display, summary_rows = asyncio.run(
+            _run_pdf_job_async(job_id, destination, locations, output_dir)
+        )
 
         print(f"[PDF Helper] Done! PDF: {merged_path}, CSV: {csv_path}")
         update_job(
@@ -388,7 +395,7 @@ class HelperHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/health":
-            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.5"})
+            self._send_json(200, {"ok": True, "service": "transport-pdf-helper", "version": "2.6"})
             return
 
         if parsed.path == "/job-status":
@@ -493,7 +500,7 @@ class HelperStatusWindow:
     def __init__(self, server: ThreadingHTTPServer):
         self.server = server
         self.root = tk.Tk()
-        self.root.title("Transport PDF Helper v2.5")
+        self.root.title("Transport PDF Helper v2.6")
         self.root.configure(bg="#0b1120")
         self.root.resizable(False, False)
 
@@ -522,11 +529,17 @@ class HelperStatusWindow:
         header.pack(fill="x", pady=(0, 14))
 
         self.logo_photo = None
+        png46_path = resource_path("Logo_SBPAO_46.png")
         png_path = resource_path("Logo_SBPAO.png")
-        if Image is not None and ImageTk is not None and os.path.exists(png_path):
+        if os.path.exists(png46_path):
             try:
-                img = Image.open(png_path).convert("RGBA").resize((46, 46), Image.Resampling.LANCZOS)
-                self.logo_photo = ImageTk.PhotoImage(img)
+                self.logo_photo = tk.PhotoImage(file=png46_path)
+                tk.Label(header, image=self.logo_photo, bg="#0b1120").pack(side="left", padx=(0, 12))
+            except Exception:
+                pass
+        elif os.path.exists(png_path):
+            try:
+                self.logo_photo = tk.PhotoImage(file=png_path).subsample(11, 11)
                 tk.Label(header, image=self.logo_photo, bg="#0b1120").pack(side="left", padx=(0, 12))
             except Exception:
                 pass
@@ -535,7 +548,7 @@ class HelperStatusWindow:
         title_col.pack(side="left", fill="x", expand=True)
         tk.Label(
             title_col,
-            text="Transport PDF Helper v2.5",
+            text="Transport PDF Helper v2.6",
             font=("Segoe UI", 13, "bold"),
             fg="#f8fafc",
             bg="#0b1120",
@@ -707,7 +720,7 @@ def main():
         sys.exit(0)
 
     print("============================================================")
-    print("  Transport Distance PDF Helper v2.5 (Single PDF + Excel)")
+    print("  Transport Distance PDF Helper v2.6 (Single PDF + Excel)")
     print(f"  Listening on http://{HOST}:{PORT}")
     print("============================================================")
     try:
