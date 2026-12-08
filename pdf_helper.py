@@ -258,12 +258,37 @@ async def _preload_and_wait_tab(context, loc: dict, dest_clean: str, idx: int, t
     await tab.goto(url, wait_until="domcontentloaded", timeout=30000)
     try:
         await tab.wait_for_function(
-            "() => /กม\\.|km|นาที|min/.test(document.body.innerText)",
+            "() => document.querySelectorAll('[data-trip-index]').length > 0 && /กม\\.|km|นาที|min/.test(document.body.innerText)",
             timeout=15000,
         )
     except Exception:
         pass
     return idx, loc_id, loc_name, tab
+
+
+async def _wait_for_route_canvas_ready(tab):
+    """Ensure map canvas, map controls, and route polylines finish painting after tab activation."""
+    try:
+        await tab.wait_for_function(
+            """() => {
+                const canvas = document.querySelector('canvas');
+                const zoom = document.querySelector('button[aria-label*="ซูมเข้า"], button[aria-label*="Zoom in"]');
+                const trip = document.querySelector('[data-trip-index]');
+                return !!(canvas && canvas.width > 0 && zoom && trip);
+            }""",
+            timeout=10000,
+        )
+    except Exception:
+        pass
+    try:
+        await tab.wait_for_load_state("networkidle", timeout=4000)
+    except Exception:
+        pass
+    try:
+        await tab.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+    except Exception:
+        pass
+    await tab.wait_for_timeout(1200)
 
 
 async def _run_pdf_job_async(job_id: str, destination: str, locations: list[dict], output_dir: str):
@@ -274,11 +299,16 @@ async def _run_pdf_job_async(job_id: str, destination: str, locations: list[dict
     pages_data = []
     summary_rows = []
 
+    launch_args = [
+        "--disable-background-timer-throttling",
+        "--disable-renderer-backgrounding",
+        "--disable-backgrounding-occluded-windows",
+    ]
     async with async_playwright() as p:
         try:
-            browser = await p.chromium.launch(headless=True, channel="msedge")
+            browser = await p.chromium.launch(headless=True, channel="msedge", args=launch_args)
         except Exception:
-            browser = await p.chromium.launch(headless=True)
+            browser = await p.chromium.launch(headless=True, args=launch_args)
 
         context = await browser.new_context(
             viewport={"width": 1414, "height": 1000},
@@ -315,8 +345,8 @@ async def _run_pdf_job_async(job_id: str, destination: str, locations: list[dict
                 )
                 try:
                     await tab.bring_to_front()
-                    await tab.mouse.move(10, 10)
-                    await tab.wait_for_timeout(600)
+                    await tab.mouse.move(1200, 120)
+                    await _wait_for_route_canvas_ready(tab)
 
                     routes = await extract_routes_from_page(tab)
                     if not routes:
