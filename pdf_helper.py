@@ -164,6 +164,12 @@ def write_summary_csv(csv_path: str, dest_display: str, summary_rows: list[dict]
         + [f"Route {i + 1} (กม.)" for i in range(max_routes)]
         + ["ระยะทางที่สั้นที่สุด (กม.)"]
     )
+    gravel_vals = [
+        r["shortestFlooredKm"]
+        for r in summary_rows
+        if r.get("id") in (1, 2) and r.get("shortestFlooredKm") is not None
+    ]
+    gravel_min = min(gravel_vals) if gravel_vals else None
 
     with open(csv_path, "w", encoding="utf-8-sig", newline="") as f:
         writer = csv.writer(f)
@@ -176,7 +182,13 @@ def write_summary_csv(csv_path: str, dest_display: str, summary_rows: list[dict]
                     route_cols.append(f"{row['routes'][i]['distanceKm']:.2f}")
                 else:
                     route_cols.append("")
-            shortest_str = str(row["shortestFlooredKm"]) if row["shortestFlooredKm"] is not None else "-"
+            row_id = row.get("id")
+            if row_id == 1:
+                shortest_str = ""
+            elif row_id == 2:
+                shortest_str = str(gravel_min) if gravel_min is not None else "-"
+            else:
+                shortest_str = str(row["shortestFlooredKm"]) if row["shortestFlooredKm"] is not None else "-"
             writer.writerow([row["id"], row["name"], *route_cols, shortest_str])
 
 

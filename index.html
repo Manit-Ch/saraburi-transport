@@ -565,13 +565,25 @@
             ...Array.from({ length: maxRoutes }, (_, i) => `Route ${i + 1} (กม.)`),
             "ระยะทางที่สั้นที่สุด (กม.)"
         ];
+        const gravelVals = rows
+            .filter(r => (r.id === 1 || r.id === 2) && r.ok && r.shortestFlooredKm !== null)
+            .map(r => r.shortestFlooredKm);
+        const gravelMin = gravelVals.length > 0 ? Math.min(...gravelVals) : null;
+
         const body = rows.map(row => {
             const routeCols = Array.from({ length: maxRoutes }, (_, i) => {
                 const r = row.routes[i];
                 if (!r) return "";
                 return typeof r.distanceKm === 'number' ? r.distanceKm.toFixed(2) : (r.distanceText || "");
             });
-            const shortestCol = row.ok && row.shortestFlooredKm !== null ? String(row.shortestFlooredKm) : (row.errorText || "");
+            let shortestCol;
+            if (row.id === 1) {
+                shortestCol = "";
+            } else if (row.id === 2) {
+                shortestCol = gravelMin !== null ? String(gravelMin) : "-";
+            } else {
+                shortestCol = row.ok && row.shortestFlooredKm !== null ? String(row.shortestFlooredKm) : (row.errorText || "");
+            }
             return [row.id, row.name, ...routeCols, shortestCol];
         });
         return [metaRow, header, ...body];
